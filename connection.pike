@@ -168,7 +168,12 @@ constant subgift = special_trigger("!subgift", "Someone gives a sub", "The giver
 constant subbomb = special_trigger("!subbomb", "Someone gives random subgifts", "The giver", "tier, gifts", "Stream support");
 constant trig_cheer = special_trigger("!cheer", "Any bits are cheered", "The cheerer", "bits, msg, msgid", "Stream support");
 constant cheerbadge = special_trigger("!cheerbadge", "A viewer attains a new cheer badge", "The cheerer", "level", "Stream support");
-constant charity = special_trigger("!charity", "Someone donates to the charity you're supporting", "The donor", "amount, msgid", "Stream support");
+constant charity = special_trigger("!charity", "Someone donates to the charity you're supporting", "The donor (if known)", ([
+	"{platform}": "Where the donation happened eg twitch, tiltify",
+	"{amount}": "Total amount given (with currency eg '3 USD')",
+	"{msgid}": "Twitch message ID (if platform==twitch)",
+	"{donorname}": "Donor name as provided in the donation - same as {username} if on Twitch",
+]), "Stream support");
 constant watchstreak = special_trigger("!watchstreak", "Someone achieved a new watch streak!", "The viewer", "months, reward", "Stream support");
 constant timeout = special_trigger("!timeout", "A user got timed out or banned", "The victim", "", "Status");
 constant channelreset = special_trigger("!channelreset", "The channel has fully gone offline. Corresponds to 'once per stream' settings.", "The broadcaster", ([]), "Status");
@@ -1184,8 +1189,10 @@ class channel(mapping identity) {
 				mapping amt = notif->charity_donation->amount;
 				string value = (string)amt->value;
 				trigger_special("!charity", person, ([
+					"{platform}": "twitch",
 					"{amount}": value[..<amt->decimal_place] + "." + value[<amt->decimal_place+1..] + " " + amt->currency,
 					"{msgid}": notif->message_id || "", //Does this happen? Is there a message at all?
+					"{donorname}": person->displayname,
 				]));
 				break;
 			}
