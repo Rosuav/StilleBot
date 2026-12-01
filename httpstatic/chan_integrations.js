@@ -61,7 +61,11 @@ export function render(data) {
 		" ",
 		BUTTON({id: "resyncpatreon", type: "button"}, "Resync supporters"),
 	]);
-	if (data.tiltify) set_content("#tiltifystatus", "Tiltify connected!");
+	if (data.tiltify) set_content("#tiltifystatus", [
+		"Tiltify connected: ",
+		A({href: "https://tiltify.com" + data.tiltify.url, target: "_blank"}, data.tiltify.username),
+		" ", BUTTON({class: "link", "data-login": "tiltify"}, "Reauthenticate"),
+	]);
 	if (data.makeship_campaigns) set_content("#makeship_campaigns", data.makeship_campaigns.map(cp => LI({"data-id": cp.pfmid}, [
 		A({href: cp.url, target: "_blank"}, cp.title), " by ", B(cp.creator),
 		" [" + cp.sales + "] ",

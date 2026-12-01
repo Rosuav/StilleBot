@@ -438,7 +438,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 		"fwurl": fw->url, "fwusername": fw->username,
 		"paturl": pat->campaign_url, //May be null
 		"makeship_campaigns": ms->campaigns || ({ }), //Can also contain Kickstarter campaigns
-		"tiltify": tf->auth ? "auth" : 0,
+		"tiltify": tf->user, //Null if not connected
 	]);
 }
 

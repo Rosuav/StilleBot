@@ -115,8 +115,15 @@ __async__ void handle_tiltify(Protocols.HTTP.Server.Request req, mapping state) 
 		]))]))
 	));
 	mapping auth = Standards.JSON.decode_utf8(res->get());
+	res = await(Protocols.HTTP.Promise.get_url("https://v5api.tiltify.com/api/public/current-user",
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Authorization": "Bearer " + auth->access_token,
+		])]))
+	));
+	mapping user = Standards.JSON.decode_utf8(res->get());
 	await(G->G->DB->mutate_config(state->channel, "tiltify") {
 		__ARGS__[0]->auth = auth;
+		__ARGS__[0]->user = user->data;
 	});
 	/*
 	werror("Creating webhook\n");
