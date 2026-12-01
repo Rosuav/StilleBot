@@ -101,4 +101,30 @@ __async__ void handle_fourthwall(Protocols.HTTP.Server.Request req, mapping stat
 	G->G->websocket_types->chan_integrations->send_updates_all("#" + state->channel);
 }
 
+__async__ void handle_tiltify(Protocols.HTTP.Server.Request req, mapping state) {
+	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
+	object res = await(Protocols.HTTP.Promise.post_url("https://v5api.tiltify.com/oauth/token",
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Content-Type": "application/json",
+		]), "data": Standards.JSON.encode(([
+			"code": req->variables->code,
+			"grant_type": "authorization_code",
+			"client_id": cfg->clientid,
+			"client_secret": cfg->clientsecret,
+			"redirect_uri": "https://" + G->G->instance_config->local_address + "/authenticate",
+		]))]))
+	));
+	mapping auth = Standards.JSON.decode_utf8(res->get());
+	await(G->G->DB->mutate_config(state->channel, "tiltify") {
+		__ARGS__[0]->auth = auth;
+	});
+	/*
+	werror("Creating webhook\n");
+	object channel = G->G->irc->id[state->channel];
+	await(G->G->DB->mutate_config(state->channel, "tiltify") {mapping cfg = __ARGS__[0];
+	});
+	*/
+	G->G->websocket_types->chan_integrations->send_updates_all("#" + state->channel);
+}
+
 protected void create(string name) {::create(name);}

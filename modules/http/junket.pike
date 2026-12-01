@@ -59,7 +59,7 @@ __async__ void hook_authrevoked(mapping data) {
 }
 
 __async__ mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) {
-	//Hack: Using this for Google oauth for the timebeing
+	//Hack: Using this for Google oauth for the timebeing. Should probably put that over onto /authenticate instead.
 	if (req->variables->code && has_value(req->variables->scope || "??", "https://www.googleapis.com/auth/")) {
 		mapping state = m_delete(G->G->google_logins_pending, req->variables->state);
 		if (!state || state->time < time() - 86400) return redirect("/c/calendar");

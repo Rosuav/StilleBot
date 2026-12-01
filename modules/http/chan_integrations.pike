@@ -60,14 +60,14 @@ Once authenticated, Ko-fi events will begin showing up in [Special Triggers](spe
 
 ## Fourth Wall
 
-[Link your Fourth Wall shop](:#fwlogin)
+[Link your Fourth Wall shop](:.link data-login=fw)
 {:#fwstatus}
 
 " + fourthwall_integrations + #"
 
 ## Patreon
 
-[Link your Patreon account](:#patreonlogin)
+[Link your Patreon account](:.link data-login=patreon)
 {:#patreonstatus}
 
 When linked, Patreon events will begin showing up in [Alerts](alertbox#patreon), [Special Triggers](specials),
@@ -83,6 +83,13 @@ Track [Makeship](https://www.makeship.com/) plushies and [Kickstarter](https://w
 {:#makeship_campaigns}
 
 [Start tracking!](:.opendlg data-dlg=newmakeshipdlg)
+
+## Tiltify
+
+[Link your Tiltify account](:.link data-login=tiltify)
+{:#tiltifystatus}
+
+When linked, Tiltify donations will begin showing up. TODO.
 
 > ### Current Patrons
 >
@@ -422,6 +429,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 	mapping fw = await(G->G->DB->load_config(channel->userid, "fourthwall"));
 	mapping pat = await(G->G->DB->load_config(channel->userid, "patreon"));
 	mapping ms = await(G->G->DB->load_config(channel->userid, "makeship"));
+	mapping tf = await(G->G->DB->load_config(channel->userid, "tiltify"));
 	return ([
 		"kofitoken": stringp(kofi->verification_token) && "..." + kofi->verification_token[<3..],
 		"kofitokens": map(kofi->additional_tokens || ({ })) {return (["label": __ARGS__[0]->label, "token": "..." + __ARGS__[0]->token[<3..]]);},
@@ -430,6 +438,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 		"fwurl": fw->url, "fwusername": fw->username,
 		"paturl": pat->campaign_url, //May be null
 		"makeship_campaigns": ms->campaigns || ({ }), //Can also contain Kickstarter campaigns
+		"tiltify": tf->auth ? "auth" : 0,
 	]);
 }
 
@@ -850,6 +859,21 @@ __async__ void update_makeship_campaign(int chanid, string pfmid, mapping|zero d
 	]));
 	if (!valid) return;
 	update_makeship_campaign(channel->userid, msg->pfmid, (["action": valid[2]]));
+}
+
+@"is_mod": @"demo_ok": __async__ mapping wscmd_tiltifylogin(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
+	string tok = String.string2hex(random_string(8));
+	G->G->oauth_csrf_states[tok] = (["platform": "tiltify", "timestamp": time(), "channel": channel->userid]);
+	object uri = Standards.URI("https://v5api.tiltify.com/oauth/authorize");
+	uri->set_query_variables(([
+		"response_type": "code",
+		"client_id": cfg->clientid,
+		"scope": "public webhooks:write",
+		"redirect_uri": "https://" + G->G->instance_config->local_address + "/authenticate",
+		"state": tok,
+	]));
+	return (["cmd": "oauthpopup", "uri": (string)uri]);
 }
 
 protected void create(string name) {::create(name); call_out(check_makeship_when_active, 2, ([]));}

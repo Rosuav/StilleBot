@@ -61,6 +61,7 @@ export function render(data) {
 		" ",
 		BUTTON({id: "resyncpatreon", type: "button"}, "Resync supporters"),
 	]);
+	if (data.tiltify) set_content("#tiltifystatus", "Tiltify connected!");
 	if (data.makeship_campaigns) set_content("#makeship_campaigns", data.makeship_campaigns.map(cp => LI({"data-id": cp.pfmid}, [
 		A({href: cp.url, target: "_blank"}, cp.title), " by ", B(cp.creator),
 		" [" + cp.sales + "] ",
@@ -83,11 +84,9 @@ on("input", "input[name=token]", e => {
 	else if (form.startsWith("kofitokform")) set_content(save, blank ? "Delete" : "Save");
 });
 
-on("click", "#fwlogin", e => ws_sync.send({cmd: "fwlogin"}));
-
-on("click", "#patreonlogin", e => {
+on("click", ".link", e => {
 	e.preventDefault();
-	ws_sync.send({cmd: "patreonlogin"});
+	ws_sync.send({cmd: e.match.dataset.login + "login"});
 });
 
 export function sockmsg_oauthpopup(msg) {
