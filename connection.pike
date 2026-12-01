@@ -168,7 +168,7 @@ constant subgift = special_trigger("!subgift", "Someone gives a sub", "The giver
 constant subbomb = special_trigger("!subbomb", "Someone gives random subgifts", "The giver", "tier, gifts", "Stream support");
 constant trig_cheer = special_trigger("!cheer", "Any bits are cheered", "The cheerer", "bits, msg, msgid", "Stream support");
 constant cheerbadge = special_trigger("!cheerbadge", "A viewer attains a new cheer badge", "The cheerer", "level", "Stream support");
-constant charity = special_trigger("!charity", "Someone donates to the charity you're supporting", "The donor (if known)", ([
+constant charity = special_trigger("!charity", "Someone donates to a charity you're supporting", "The donor (if known)", ([
 	"{platform}": "Where the donation happened eg twitch, tiltify",
 	"{amount}": "Total amount given (with currency eg '3 USD')",
 	"{msgid}": "Twitch message ID (if platform==twitch)",

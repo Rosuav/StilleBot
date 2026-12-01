@@ -103,7 +103,8 @@ __async__ void handle_fourthwall(Protocols.HTTP.Server.Request req, mapping stat
 
 __async__ void handle_tiltify(Protocols.HTTP.Server.Request req, mapping state) {
 	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
-	object res = await(Protocols.HTTP.Promise.post_url("https://v5api.tiltify.com/oauth/token",
+	//Get the user's authentication details, then gather some info about them
+	mapping auth = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.post_url("https://v5api.tiltify.com/oauth/token",
 		Protocols.HTTP.Promise.Arguments((["headers": ([
 			"Content-Type": "application/json",
 		]), "data": Standards.JSON.encode(([
@@ -113,24 +114,22 @@ __async__ void handle_tiltify(Protocols.HTTP.Server.Request req, mapping state) 
 			"client_secret": cfg->clientsecret,
 			"redirect_uri": "https://" + G->G->instance_config->local_address + "/authenticate",
 		]))]))
-	));
-	mapping auth = Standards.JSON.decode_utf8(res->get());
-	res = await(Protocols.HTTP.Promise.get_url("https://v5api.tiltify.com/api/public/current-user",
+	))->get());
+	mapping user = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.get_url("https://v5api.tiltify.com/api/public/current-user",
 		Protocols.HTTP.Promise.Arguments((["headers": ([
 			"Authorization": "Bearer " + auth->access_token,
 		])]))
-	));
-	mapping user = Standards.JSON.decode_utf8(res->get());
+	))->get());
+	mapping cp = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.get_url("https://v5api.tiltify.com/api/public/users/" + user->id + "/campaigns?status=published",
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Authorization": "Bearer " + auth->access_token,
+		])]))
+	))->get());
 	await(G->G->DB->mutate_config(state->channel, "tiltify") {
 		__ARGS__[0]->auth = auth;
 		__ARGS__[0]->user = user->data;
+		__ARGS__[0]->campaigns = cp->data;
 	});
-	/*
-	werror("Creating webhook\n");
-	object channel = G->G->irc->id[state->channel];
-	await(G->G->DB->mutate_config(state->channel, "tiltify") {mapping cfg = __ARGS__[0];
-	});
-	*/
 	G->G->websocket_types->chan_integrations->send_updates_all("#" + state->channel);
 }
 

@@ -89,7 +89,7 @@ Track [Makeship](https://www.makeship.com/) plushies and [Kickstarter](https://w
 [Link your Tiltify account](:.link data-login=tiltify)
 {:#tiltifystatus}
 
-When linked, Tiltify donations will begin showing up. TODO.
+Start tracking a Tiltify campaign to have its donations trigger the [!!charity](:.advview data-id=!charity) [special trigger](specials).
 
 > ### Current Patrons
 >
@@ -438,7 +438,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 		"fwurl": fw->url, "fwusername": fw->username,
 		"paturl": pat->campaign_url, //May be null
 		"makeship_campaigns": ms->campaigns || ({ }), //Can also contain Kickstarter campaigns
-		"tiltify": tf->user, //Null if not connected
+		"tiltify": tf->user && tf->user | (["campaigns": tf->campaigns]),
 	]);
 }
 

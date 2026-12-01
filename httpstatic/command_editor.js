@@ -93,23 +93,24 @@ ws_sync.prefs_notify("cmd_defaulttab", tab => {
 const commands = { }; //Used to be exported. If anything is using this now, consider get_command() or all_commands() as a stop-gap but try to rework to avoid this.
 export function get_command(id) {return commands[id];}
 export function all_commands() {return commands;}
+//Default basis generation handles specials (if in the registered collections) and commands. Can be overridden, but is also available as though subclassed.
+export function get_command_basis(cmd) {
+	const spec = window.cmdedit_collections.specials[cmd.id];
+	if (spec) {
+		set_content("#advanced_view h3", ["Edit special response ", CODE("!" + cmd.id.split("#")[0])]);
+		return {
+			type: "anchor_special",
+			_provides: {"{username}": spec.originator, "{uid}": "ID of that person", ...spec.params},
+			_desc: "Happens when: " + spec.desc,
+			_shortdesc: spec.desc, //Needs to be even shorter though
+		};
+	}
+	set_content("#advanced_view h3", ["Edit command ", INPUT({autocomplete: "off", id: "cmdname", value: "!" + cmd.id.split("#")[0]})]);
+	return {type: "anchor_command"};
+}
 const config = {
 	load_command: cmd => { },
-	//Default basis generation handles specials (if in the registered collections) and commands. Can be overridden.
-	get_command_basis: cmd => {
-		const spec = window.cmdedit_collections.specials[cmd.id];
-		if (spec) {
-			set_content("#advanced_view h3", ["Edit special response ", CODE("!" + cmd.id.split("#")[0])]);
-			return {
-				type: "anchor_special",
-				_provides: {"{username}": spec.originator, "{uid}": "ID of that person", ...spec.params},
-				_desc: "Happens when: " + spec.desc,
-				_shortdesc: spec.desc, //Needs to be even shorter though
-			};
-		}
-		set_content("#advanced_view h3", ["Edit command ", INPUT({autocomplete: "off", id: "cmdname", value: "!" + cmd.id.split("#")[0]})]);
-		return {type: "anchor_command"};
-	},
+	get_command_basis,
 	//Replace this to save to somewhere other than the normal command collection
 	save_command: (cmdname, original, response, language) => {
 		ws_sync.send({cmd: "cmdedit_update", cmdname, original, response, language});

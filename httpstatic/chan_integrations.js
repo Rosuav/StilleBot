@@ -1,11 +1,12 @@
 import {choc, set_content, DOM, on} from "https://rosuav.github.io/choc/factory.js";
 const {A, B, BUTTON, FORM, IMG, INPUT, LI, P, STRONG, TD, TIME, TR, UL} = choc; //autoimport
 import {simpleconfirm} from "$$static||utils.js$$";
-import {cmd_configure, publish_command} from "$$static||command_editor.js$$";
+import {cmd_configure, publish_command, get_command_basis} from "$$static||command_editor.js$$";
 
 cmd_configure({
-	subscribe: "-",
+	subscribe: "!!charity",
 	get_command_basis: cmd => {
+		if (cmd.id === "!charity") return get_command_basis(cmd);
 		set_content("#advanced_view h3", ["Edit actions for pledge/sale"]);
 		return {
 			type: "anchor_special",
@@ -65,6 +66,11 @@ export function render(data) {
 		"Tiltify connected: ",
 		A({href: "https://tiltify.com" + data.tiltify.url, target: "_blank"}, data.tiltify.username),
 		" ", BUTTON({class: "link", "data-login": "tiltify"}, "Reauthenticate"),
+		data.tiltify.campaigns && UL(data.tiltify.campaigns.map(cp => LI({"data-id": cp.id}, [
+			A({href: "https://tiltify.com" + cp.url, target: "_blank"}, cp.name),
+			" (raised " + cp.amount_raised.value + " " + cp.amount_raised.currency + ") ",
+			BUTTON({class: "tiltify-track"}, "Start tracking"),
+		]))),
 	]);
 	if (data.makeship_campaigns) set_content("#makeship_campaigns", data.makeship_campaigns.map(cp => LI({"data-id": cp.pfmid}, [
 		A({href: cp.url, target: "_blank"}, cp.title), " by ", B(cp.creator),
