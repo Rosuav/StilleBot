@@ -876,4 +876,25 @@ __async__ void update_makeship_campaign(int chanid, string pfmid, mapping|zero d
 	return (["cmd": "oauthpopup", "uri": (string)uri]);
 }
 
+@"is_mod": __async__ mapping wscmd_tiltify_track(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	if (!stringp(msg->id)) return (["error": "Bad message"]);
+	//TODO: If the access token has expired, refresh it; if refresh fails, recommend reauthenticating.
+	//The access token lasts two hours, the refresh 90 days; the expiration on the refresh token is not
+	//announced (but is documented).
+	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
+	mapping tf = await(G->G->DB->load_config(channel->userid, "tiltify"));
+	if (!tf->auth) return (["cmd": "tiltify_track", "error": "Need to authenticate first"]);
+	mapping ret = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.put_url(
+		"https://v5api.tiltify.com/api/private/webhook_endpoints/" + cfg->endpointid + "/webhook_subscriptions/" + msg->id,
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Content-Type": "application/json",
+			"Authorization": "Bearer " + tf->auth->access_token,
+		]), "data": Standards.JSON.encode(([
+			"event_types": ({"public:direct:donation_updated", "public:direct:fact_updated"}),
+		]))]))
+	))->get());
+	werror("RESULT %O\n", ret);
+	return (["cmd": "tiltify_track"]);
+}
+
 protected void create(string name) {::create(name); call_out(check_makeship_when_active, 2, ([]));}

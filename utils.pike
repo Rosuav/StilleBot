@@ -632,12 +632,22 @@ __async__ void test() {
 	werror("Text: %O\n", channel->expand_variables("Leader 1 is {leader.1.username}.", ([
 		"{leader}": ({(["username": "foo"])}),
 	]), ([]), ([]))); // */
-	//* To execute commands:
+	/* To execute commands:
 	await(channel->_send_with_catch((["user": "demo", "displayname": "Demo", "uid": "0"]),
 		(["mode": "wrap", "message": ({"This is a", "wrapped message."}), "prefix": "/me "]),
 		([
 			"{var}": "some value",
 		]), (["simulate": lambda(string m) {werror("--> %s\n", m);}]))); // */
+
+	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
+	mapping tf = await(G->G->DB->load_config(473758739, "tiltify"));
+	string fact = "94fab19b-40a5-4fd9-8994-0d7e1557afbf";
+	mapping cp = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.get_url("https://v5api.tiltify.com/api/public/facts/" + fact,
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Authorization": "Bearer " + tf->auth->access_token,
+		])]))
+	))->get());
+	werror("RESULT %O\n", cp);
 }
 
 protected void create(string name) {
