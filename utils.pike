@@ -641,13 +641,30 @@ __async__ void test() {
 
 	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
 	mapping tf = await(G->G->DB->load_config(473758739, "tiltify"));
-	string fact = "94fab19b-40a5-4fd9-8994-0d7e1557afbf";
-	mapping cp = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.get_url("https://v5api.tiltify.com/api/public/facts/" + fact,
+	string id = "7d8a11d6-b9d5-4384-bbc7-6bd0a49efc76";
+	mapping auth = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.post_url(
+		"https://v5api.tiltify.com/oauth/token",
 		Protocols.HTTP.Promise.Arguments((["headers": ([
-			"Authorization": "Bearer " + tf->auth->access_token,
-		])]))
+			"Content-Type": "application/json",
+		]), "data": Standards.JSON.encode(([
+			"grant_type": "client_credentials",
+			"client_id": cfg->clientid,
+			"client_secret": cfg->clientsecret,
+			"scope": "webhooks:write",
+		]))]))
 	))->get());
-	werror("RESULT %O\n", cp);
+	object res = await(Protocols.HTTP.Promise.put_url(
+		"https://v5api.tiltify.com/api/private/webhook_endpoints/" + cfg->endpointid + "/webhook_subscriptions/" + id,
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Content-Type": "application/json",
+			"Authorization": "Bearer " + auth->access_token,
+		]), "data": Standards.JSON.encode(([
+			"event_types": ({"public:direct:donation_updated", "public:direct:fact_updated"}),
+		]))]))
+	));
+	mapping ret = Standards.JSON.decode_utf8(res->get());
+	werror("%O\n", res->headers);
+	werror("RESULT %O\n", ret);
 }
 
 protected void create(string name) {
