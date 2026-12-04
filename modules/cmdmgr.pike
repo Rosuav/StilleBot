@@ -52,8 +52,6 @@ constant _SPECIAL_PROVISIONS = ({
 	({"choice_N_top_M_points_won", "Number of points the Mth user for the Nth choice won (0 if lost)"}),
 	({"winner_*", "Same as choice_N_* for N == {winner}"}),
 	({"loser_*", "Same as choice_N_* for N != {winner} if there were precisely two options"}),
-	({"length", "How many seconds it will last for"}),
-	({"is_automatic", "Whether it was triggered automatically rather than manually"}),
 	({"levelup", "Level number the hype train just reached, or blank if it didn't"}),
 	({"goalid", "Unique ID of the goal being looked at"}),
 	({"current", "Current amount - where we are now"}),

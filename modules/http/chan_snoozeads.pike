@@ -23,7 +23,7 @@ Ad-vance warning: <input type=number id=advance_warning> seconds. Enables the [!
 @retain: mapping channel_ad_callouts = ([]);
 @retain: mapping channel_ad_vance_warning = ([]);
 
-constant ad_soon = special_trigger("!adsoon", "An ad is scheduled to start soon (see Ads/Snoozes)", "The broadcaster", "advance_warning", "Status");
+constant ad_soon = special_trigger("!adsoon", "An ad is scheduled to start soon (see Ads/Snoozes)", "The broadcaster", (["{advance_warning}": "Number of seconds till the ad starts"]), "Status");
 
 __async__ void check_stats(object channel) {
 	remove_call_out(channel_ad_callouts[channel->userid]);

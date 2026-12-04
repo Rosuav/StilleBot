@@ -27,7 +27,10 @@ constant triggers = ({
 	special_trigger("!pollended", "A channel poll just ended", "The broadcaster", "title, choices, points_per_vote, choice_N_title, choice_N_votes, choice_N_pointsvotes, winner_title", "Status"),
 	special_trigger("!predictionlocked", "A channel prediction no longer accepts entries", "The broadcaster", "title, choices, choice_N_title, choice_N_users, choice_N_points, choice_N_top_M_user, choice_N_top_M_points_used", "Status"),
 	special_trigger("!predictionended", "A channel prediction just ended", "The broadcaster", "title, choices, choice_N_title, choice_N_users, choice_N_points, choice_N_top_M_user, choice_N_top_M_points_used, choice_N_top_M_points_won, winner_*, loser_*", "Status"),
-	special_trigger("!adbreak", "An ad just started on this channel", "The broadcaster", "length, is_automatic", "Status"),
+	special_trigger("!adbreak", "An ad just started on this channel", "The broadcaster", ([
+		"{length}": "How many seconds it will last for",
+		"{is_automatic}": "Whether it was triggered automatically rather than manually",
+	]), "Status"),
 	special_trigger("!suspicioususer", "A user has been marked/unmarked suspicious", "The suspicious user", ([
 		"{status}": "The newly-set status: restricted, active_monitoring, no_treatment",
 	]), "Status"),
