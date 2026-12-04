@@ -88,7 +88,7 @@ void fix_specials() {
 		//NOTE: Due to the saving-back of the params mapping, these debug outputs may not be
 		//useful unless a full-update is done. After a modules-only update, all specials
 		//defined in core files (eg connection, poll) will be deemed to have unused params.
-		werror("Special uses: %O\n", special_uses);
+		werror("Special uses: %O\n", SPECIAL_PROVISIONS & special_uses);
 		foreach (_SPECIAL_PROVISIONS, [string name, string desc])
 			if (!special_uses[name]) werror("UNUSED FLAT SPECIAL PROV: %s -> %s\n", name, desc);
 	}
