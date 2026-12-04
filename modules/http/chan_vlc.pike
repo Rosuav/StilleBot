@@ -124,7 +124,13 @@ this works. I don't understand, but I'll take it. */
 ";
 @retain: mapping vlc_status = ([]);
 
-constant musictrack = special_trigger("!musictrack", "A track just started playing (see VLC integration)", "VLC", "desc, blockpath, block, track, playing", "Status");
+constant musictrack = special_trigger("!musictrack", "A track just started playing (see VLC integration)", "VLC", ([
+	"{desc}": "Human-readable description of what's playing (block and track names)",
+	"{blockpath}": "Full path to the current block",
+	"{block}": "Name of the section/album/block of tracks currently playing, if any",
+	"{track}": "Name of the audio file that's currently playing",
+	"{playing}": "1 if music is playing, or 0 if paused, stopped, disconnected, etc",
+]), "Status");
 
 //Create (if necessary) and return the VLC Auth Token
 string auth_token(object channel) {
