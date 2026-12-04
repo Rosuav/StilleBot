@@ -203,11 +203,12 @@ class special_trigger(
 	string id, //eg "!sub" - should have exactly one leading bang
 	string desc, //Human-readable description for the UI
 	string originator, //Description of the person tagged as the originator (for {username} etc)
-	string|mapping params, //Comma-separated list of parameter names, or mapping of param name to description
+	string|mapping provisions, //Comma-separated list of parameter names, or mapping of param name to description
 	string tab, //Label for the tab that this goes into in chan_specials
 ) {
 	@constant;
-	protected void create() {G->G->special_triggers[id] = this;}
+	string|mapping params; //Deprecated alias - a special's "params" are like a builtin's "vars_provided", not a builtin's params. Avoid this name if possible.
+	protected void create() {params = provisions; G->G->special_triggers[id] = this;}
 }
 
 string describe_time_short(int tm)
