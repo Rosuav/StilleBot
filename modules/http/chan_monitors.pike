@@ -940,7 +940,7 @@ array(int) calculate_current_goalbar_tier(object channel, mapping info) {
 	return ({pos, goal, tier});
 }
 
-//Because I don't feel like making all of message_params asynchronous
+//Because I don't feel like making all of perform_builtin asynchronous
 __async__ mapping pile_add(object channel, mapping info, mapping person, array param) {
 	string monitor = param[0];
 	//NOTE: set_variable synchronously pushes out socket messages to notify the pile,
@@ -1029,7 +1029,7 @@ void wscmd_contestwinner(object channel, mapping(string:mixed) conn, mapping(str
 	]));
 }
 
-mapping|Concurrent.Future message_params(object channel, mapping person, array param) {
+mapping|Concurrent.Future perform_builtin(object channel, mapping person, array param) {
 	string monitor = param[0];
 	mapping info = G->G->DB->load_cached_config(channel->userid, "monitors")[monitor];
 	if (!info) error("Unrecognized monitor ID - has it been deleted?\n");

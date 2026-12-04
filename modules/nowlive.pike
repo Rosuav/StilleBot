@@ -6,7 +6,7 @@ constant vars_provided = ([
 	"{channellive}": "Either 'offline' or a human-readable-ish time",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array params)
+__async__ mapping perform_builtin(object channel, mapping person, array params)
 {
 	string live = "notfound";
 	catch {live = await(channel_still_broadcasting(replace(params[0], ({"@", " "}), "")));};

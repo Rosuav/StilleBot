@@ -166,7 +166,7 @@ constant vars_provided = ([
 	"{url}": "Web address where the grid can be viewed",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param) {
+__async__ mapping perform_builtin(object channel, mapping person, array param) {
 	//PROBLEM: Channel point redemptions don't actually include emote data. So having this
 	//as a points reward is actually problematic.
 	if (!person->emotes) error("Unfortunately this doesn't work as a channel point redemption (currently).\n");

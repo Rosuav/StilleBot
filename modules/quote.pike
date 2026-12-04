@@ -51,7 +51,7 @@ constant command_suggestions = ([
 	]),
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param) {
+__async__ mapping perform_builtin(object channel, mapping person, array param) {
 	if (sizeof(param) < 2) param += ({"0"});
 	if (sizeof(param) < 3) param += ({""});
 	array quotes = await(G->G->DB->load_config(channel->userid, "quotes", ({ })));

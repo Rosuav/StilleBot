@@ -32,7 +32,7 @@ constant builtin_name = "Automod Message";
 constant builtin_param = ({"Message ID", "/Action/ALLOW/DENY"});
 constant vars_provided = ([]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	twitch_api_request("https://api.twitch.tv/helix/moderation/automod/message",
 		(["Authorization": (int)cfg->speaker]),
 		(["json": (["user_id": (string)cfg->speaker, "msg_id": param[0], "action": param[1]])]),

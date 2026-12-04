@@ -1390,7 +1390,7 @@ mapping parse_emotes(string text, mapping person) {
 	return (["_noemotes": noemotes + text[pos..], "_emoted": emoted + ({text[pos..]})]);
 }
 
-__async__ mapping message_params(object channel, mapping person, [string alert, string text], mapping msgcfg) {
+__async__ mapping perform_builtin(object channel, mapping person, [string alert, string text], mapping msgcfg) {
 	if (!alert || alert == "") error("Need an alert type\n");
 	mapping cfg = await(G->G->DB->load_config(channel->userid, "alertbox"));
 	if (!valid_alert_type(alert, cfg)) error("Unknown alert type\n");

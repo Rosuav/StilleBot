@@ -59,7 +59,7 @@ string remove_label(string chan, string labelid) {
 	}
 }
 
-mapping|Concurrent.Future message_params(object channel, mapping person, array param) {
+mapping|Concurrent.Future perform_builtin(object channel, mapping person, array param) {
 	if (param[0] == "") error("Need a label to work with\n");
 	string chan = channel->name[1..];
 	mapping labels = G_G_("channel_labels", chan);

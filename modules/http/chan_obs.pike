@@ -69,7 +69,7 @@ __async__ mapping send_obs_signal(object channel, mapping msg) {
 	return resp;
 }
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	switch (param[0]) {
 		case "Status": {
 			mapping info = await(send_obs_signal(channel, (["cmd": "get_status"])));

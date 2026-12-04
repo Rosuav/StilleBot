@@ -15,7 +15,7 @@ constant vars_provided = ([
 	"{arg3}": "Third if present (etc)",
 ]);
 
-mapping message_params(object channel, mapping person, array params) {
+mapping perform_builtin(object channel, mapping person, array params) {
 	array args = Process.split_quoted_string(params[0]);
 	int maxargs = sizeof(params) > 1 && (int)params[1];
 	if (maxargs && maxargs < sizeof(args))

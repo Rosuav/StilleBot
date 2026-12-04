@@ -713,7 +713,7 @@ constant command_suggestions = ([
 	]),
 ]);
 
-mapping message_params(object channel, mapping person, array param) {
+mapping perform_builtin(object channel, mapping person, array param) {
 	if (sizeof(param) < 2) error("Not enough args\n"); //Won't happen if you use the GUI editor normally
 	switch (param[0]) {
 		case "Automate": {

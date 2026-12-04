@@ -8,6 +8,6 @@ constant vars_provided = ([
 	"{value}": "Resulting numeric value",
 ]);
 
-mapping message_params(object channel, mapping person, array params) {
+mapping perform_builtin(object channel, mapping person, array params) {
 	return (["{value}": (string)(int)params[0]]);
 }

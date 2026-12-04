@@ -216,7 +216,7 @@ constant builtin_description = "Permit a user to share their art (one upload wit
 constant builtin_param = "User"; //what other args would be useful here?
 constant vars_provided = ([]);
 
-mapping message_params(object channel, mapping person, array param) {
+mapping perform_builtin(object channel, mapping person, array param) {
 	string user = param[0];
 	//TODO: Flag the user as temporarily permitted
 	//TODO: Revoke temporary permission after 2 minutes or one upload

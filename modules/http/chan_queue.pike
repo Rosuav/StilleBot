@@ -294,7 +294,7 @@ constant vars_provided = ([
 	"{error}": "If nonblank, there was a problem",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	//Choose or unchoose something.
 	//Start with a fuzzy match of the param against the available selections. If nothing is
 	//sufficiently close, fail. If unchoosing, allow a blank to mean "first available", but

@@ -35,7 +35,7 @@ constant command_suggestions = (["!follower": ([
 	"otherwise": "@$$: {error}",
 ])]);
 
-__async__ mapping message_params(object channel, mapping person, array param) {
+__async__ mapping perform_builtin(object channel, mapping person, array param) {
 	if (!sizeof(param)) param = ({""});
 	string user = param[0] - "@";
 	if (user == "") {

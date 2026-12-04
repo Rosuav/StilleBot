@@ -11,7 +11,7 @@ constant vars_provided = ([
 	"{chat2uid}": "User ID of second selected chatter, etc",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param) {
+__async__ mapping perform_builtin(object channel, mapping person, array param) {
 	if (!sizeof(param)) param = ({"300"});
 	if (sizeof(param) < 2) param = ({"1"});
 	int limit = time() - (int)param[0];

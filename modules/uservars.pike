@@ -11,7 +11,7 @@ constant vars_provided = ([
 	"{description}": "User's biographical description",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	mapping info = ([]);
 	catch {
 		//If it looks like a number, assume you meant a user ID, otherwise a user name.

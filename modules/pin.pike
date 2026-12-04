@@ -27,7 +27,7 @@ void pin(object channel, string|int mod, string msgid, string|int duration) {
 	);
 }
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	if (param[0] == "")
 		cfg->callback = lambda(mapping vars, mapping result) {pin(channel, cfg->speaker, result->message_id, param[1]);};
 	else

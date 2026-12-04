@@ -37,7 +37,7 @@ constant vars_provided = ([
 	}),
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	if (sizeof(param) < 2 || sizeof(param) > 3) error("Invalid usage, check docs\n"); //meh
 	if (sizeof(param) == 2) param += ({""}); //Normally 2 for get/delete, 3 for set
 	[string varname, string action, string value] = param;

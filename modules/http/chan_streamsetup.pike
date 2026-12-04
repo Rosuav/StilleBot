@@ -254,7 +254,7 @@ constant vars_provided = ([
 	"{newccls}": "Active CCLs after any update",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	if (cfg->?simulate) return ([]); //TODO: Query once and then cache, so it gives correct results w/o spamming API calls
 	string token = token_for_user_id(channel->userid)[0];
 	if (token == "") error("Need broadcaster permissions\n");

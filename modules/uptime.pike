@@ -17,7 +17,7 @@ constant vars_provided = ([
 	"{channel}": "Channel name (may later become the display name)",
 ]);
 
-mapping message_params(object channel, mapping person, array params) {
+mapping perform_builtin(object channel, mapping person, array params) {
 	int t = channel_uptime(channel->userid);
 	return ([
 		"{channel}": channel->config->display_name,

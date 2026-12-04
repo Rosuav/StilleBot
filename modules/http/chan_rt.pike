@@ -224,7 +224,7 @@ constant builtin_param = ({
 	]),
 });
 constant vars_provided = ([]);
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	switch (param[0]) {
 		case "item": {
 			mapping gamestate = await(G->G->DB->load_config(channel->userid, "respawn"));

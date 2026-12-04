@@ -171,7 +171,7 @@ constant vars_provided = ([
 	"{snoozes}": "Number of snoozes remaining",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	switch (param[0]) {
 		case "query": return ([]); //FIXME
 		case "snooze": {

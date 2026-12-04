@@ -690,7 +690,7 @@ constant vars_provided = ([
 
 @retain: mapping already_claimed = ([]);
 @retain: mapping rps_predictions_pending = ([]); //No big deal if this is lost, just means the prediction won't autocomplete
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	if (cfg->simulate) return ([]); //This doesn't really simulate well. There are better ways of testing.
 	mapping game = await(G->G->DB->load_config(channel->userid, "minigames"))[param[0]];
 	if (!game) return ([]); //Including if you mess up the keyword

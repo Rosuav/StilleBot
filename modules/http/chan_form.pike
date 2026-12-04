@@ -971,7 +971,7 @@ constant vars_provided = ([
 	"{url}": "Direct link to fill out the form",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	if (cfg->simulate) {cfg->simulate("Send form"); return ([]);}
 	string formid = param[0];
 	mapping user = await(get_user_info(param[1] - "@", "login"));

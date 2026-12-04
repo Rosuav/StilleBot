@@ -146,7 +146,7 @@ constant command_suggestions = ([
 		"message": "{param}°F is {result}°C.",
 	]),
 ]);
-mapping message_params(object channel, mapping person, array params, mapping cfg) {
+mapping perform_builtin(object channel, mapping person, array params, mapping cfg) {
 	string param = params[0];
 	if (param == "") error("Usage: !calc 1+2\n");
 	if (person->badges->?_mod) param = channel->expand_variables(param);

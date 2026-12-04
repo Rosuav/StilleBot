@@ -34,7 +34,7 @@ constant vars_provided = ([
 	"{clients}": "Number of clients that the message was sent to",
 ]);
 
-mapping message_params(object channel, mapping person, array param, mapping cfg) {
+mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	array socks = websocket_groups[param[0] + "#" + channel->userid] || ({ });
 	int sent = 0;
 	string text = Standards.JSON.encode((["cmd": "notify", "parameter": param[1]]), 4);
@@ -74,7 +74,7 @@ void websocket_gone(mapping(string:mixed) conn) {
 
 @"demo_ok": void wscmd_send_notif(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	if (conn->subgroup != "" || !stringp(msg->group)) return;
-	message_params(channel, ([]), ({msg->group, ""}), ([]));
+	perform_builtin(channel, ([]), ({msg->group, ""}), ([]));
 }
 
 protected void create(string name) {::create(name);}

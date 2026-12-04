@@ -227,7 +227,7 @@ constant vars_provided = ([
 	"{newdesc}": "Long description (prompt) after any update",
 ]);
 
-__async__ mapping message_params(object channel, mapping person, array param, mapping cfg) {
+__async__ mapping perform_builtin(object channel, mapping person, array param, mapping cfg) {
 	if (cfg->simulate) return ([]); //In simulation mode, all this is likely to be used for is refunding or fulfilling the triggering redemption, so assume that that happened.
 	string reward_id = param[0];
 	mapping params = ([]);

@@ -45,7 +45,7 @@ constant command_suggestions = (["!shoutout": ([
 	]),
 ])]);
 
-__async__ mapping message_params(object channel, mapping person, array params)
+__async__ mapping perform_builtin(object channel, mapping person, array params)
 {
 	mapping info = ([]);
 	catch {info = await(get_channel_info(replace(params[0], ({"@", " "}), ""))) || ([]);}; //If error, leave it an empty mapping
