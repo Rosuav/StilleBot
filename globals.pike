@@ -174,7 +174,7 @@ class builtin_command {
 	constant command_suggestions = 0; //Set this to provide some suggestions (which will show up as enableable features)
 	constant scope_required = ""; //If nonblank, will be offered as a suggestion any time this builtin is used. TODO: Make this more flexible, so some parameters can ask for scope, others not?
 
-	//Override this either as-is or as a continue function to return the useful params.
+	//Override this either as-is or as an async function to return the useful params.
 	//Note that the person mapping may be as skeletal as (["user": "Nobody"]) - all
 	//other keys are optional.
 	//The params will be an array of as many strings as builtin_param allows (if it's

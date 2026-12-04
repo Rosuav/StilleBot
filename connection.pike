@@ -978,7 +978,8 @@ class channel(mapping identity) {
 	//variables; normally, something in the third arg takes precedence over a channel
 	//var of the same name, but if the message is delayed, the inverse is true. This
 	//should never actually affect anything, though, as vars should contain things
-	//like "%s", and channel variables are like "$foo$".
+	//like "%s", and channel variables are like "$foo$". (The "vars" here are better
+	//termed "provisions" and will mostly be braced strings.)
 	//NOTE: Variables should be able to be used in any user-editable text. This means
 	//that all messages involving user-editable text need to come through send(), and
 	//any that don't should be considered buggy.
@@ -1358,12 +1359,12 @@ class channel(mapping identity) {
 		write("%s%s\e[0m", color, sprintf("%*s%-=*s\n",sizeof(pfx),pfx,wid,msg));
 	}
 
-	void trigger_special(string special, mapping person, mapping info) {
+	void trigger_special(string special, mapping person, mapping prov) {
 		if (!is_active) return;
 		echoable_message response = commands[special];
 		if (!response) return;
-		//if (has_value(info, 0)) werror("DEBUG: Special %O got info %O\n", special, info); //Track down those missing-info errors
-		send(person, response, info);
+		//if (has_value(prov, 0)) werror("DEBUG: Special %O got provisions %O\n", special, prov); //Track down those missing-info errors
+		send(person, response, prov);
 	}
 
 	int _cached_error_count, _cached_error_count_time; //Cache gets discarded on code reload, no big deal

@@ -226,7 +226,7 @@ __async__ mapping(string:mixed)|string http_request(Protocols.HTTP.Server.Reques
 		cents += dollars * 100; //TODO: Scale differently for different currencies
 		//TODO maybe: Filter to only your currency??? Attempt an approximate conversion?
 		//If the latter, just do a lookup and get a value back, and be consistent.
-		mapping params = ([
+		mapping prov = ([
 			"{amount}": amount,
 			"{cents}": (string)cents,
 			"{msg}": data->message,
@@ -243,14 +243,14 @@ __async__ mapping(string:mixed)|string http_request(Protocols.HTTP.Server.Reques
 		if (data->is_subscription_payment) {
 			if (data->is_first_subscription_payment) special = "!kofi_member"; //Renewals aren't currently interesting.
 			alertparams->is_membership = "1";
-			alertparams->tiername = params["{tiername}"] = data->tiername || "";
+			alertparams->tiername = prov["{tiername}"] = data->tiername || "";
 		} else if (arrayp(data->shop_items) && sizeof(data->shop_items)) {
 			special = "!kofi_shop";
 			if (data->is_public) {
-				params["{shop_item_ids}"] = data->shop_items->direct_link_code * " ";
-				params["{shop_item_count}"] = `+(0, @data->shop_items->quantity);
+				prov["{shop_item_ids}"] = data->shop_items->direct_link_code * " ";
+				prov["{shop_item_count}"] = `+(0, @data->shop_items->quantity);
 			}
-			else params["{shop_item_ids}"] = params["{shop_item_count}"] = "";
+			else prov["{shop_item_ids}"] = prov["{shop_item_count}"] = "";
 			alertparams->is_shopsale = "1";
 			//If we could get the item names too, that'd be great.
 			//What about quantities??
@@ -263,7 +263,7 @@ __async__ mapping(string:mixed)|string http_request(Protocols.HTTP.Server.Reques
 			//TODO: Replace the others with hooks
 			event_notify("kofi_support", req->misc->channel, special, alertparams, data);
 			G->G->send_alert(req->misc->channel, "kofi", alertparams);
-			req->misc->channel->trigger_special(special, (["user": chan]), params);
+			req->misc->channel->trigger_special(special, (["user": chan]), prov);
 		} else special = "!kofi_renew"; //Hack: Goal bars (might) advance on renewals even though nothing else does.
 		G->G->goal_bar_autoadvance(req->misc->channel, (["user": chan, "from_name": data->from_name || "Anonymous"]), special[1..], cents);
 		return "Cool thanks!";
@@ -295,29 +295,29 @@ __async__ mapping(string:mixed)|string http_request(Protocols.HTTP.Server.Reques
 		if (!body->testMode) foreach ("shipping billing email" / " ", string key) if (data[key]) data[key] = "(...)";
 		Stdio.append_file("fourthwall.log", sprintf("\n%s%s INTEGRATION for %O: %O\n", ctime(time()), body->type || "UNKNOWN", req->misc->channel->login, body));
 		string special = "!fw_other";
-		mapping params = (["{notif_type}": body->type]);
+		mapping prov = (["{notif_type}": body->type]);
 		string message = Parser.parse_html_entities(data->message || "");
 		switch (body->type) {
-			case "ORDER_PLACED": special = "!fw_shop"; params = ([
+			case "ORDER_PLACED": special = "!fw_shop"; prov = ([
 				"{is_test}": (string)body->testMode,
 				"{from_name}": data->username || "Anonymous",
 				"{amount}": data->amounts->?total->?value + " " + data->amounts->?total->?currency,
 				"{msg}": message,
 				"{shop_item_ids}": Array.arrayify(data->offers->?id) * " ",
 			]); break;
-			case "GIFT_PURCHASE": special = "!fw_gift"; params = ([
+			case "GIFT_PURCHASE": special = "!fw_gift"; prov = ([
 				"{from_name}": data->username || "Anonymous",
 				"{amount}": data->amounts->?total->?value + " " + data->amounts->?total->?currency,
 				"{msg}": message,
 				"{shop_item_ids}": Array.arrayify(data->offer->?id) * " ",
 			]); break;
-			case "DONATION": special = "!fw_dono"; params = ([
+			case "DONATION": special = "!fw_dono"; prov = ([
 				"{from_name}": data->username || "Anonymous",
 				"{amount}": data->amounts->?total->?value + " " + data->amounts->?total->?currency,
 				"{msg}": message,
 			]); break;
 			//TODO: Check this against what we see in the log
-			case "SUBSCRIPTION_PURCHASED": special = "!fw_member"; params = ([
+			case "SUBSCRIPTION_PURCHASED": special = "!fw_member"; prov = ([
 				"{from_name}": data->username || "Anonymous",
 				"{amount}": data->amounts->?total->?value + " " + data->amounts->?total->?currency,
 				"{msg}": message,
@@ -353,8 +353,8 @@ __async__ mapping(string:mixed)|string http_request(Protocols.HTTP.Server.Reques
 		foreach (Array.arrayify(data->offers), mapping offer)
 			netamount -= to_cents(offer->variant->?cost->?value) || 15; //Digital items have a fee of 15c, which isn't given in the cost field.
 		if (netamount) Stdio.append_file("fourthwall.log", sprintf("Calculated profit: %O\n", netamount));
-		params["{profit}"] = (string)netamount;
-		req->misc->channel->trigger_special(special, (["user": req->misc->channel->login]), params);
+		prov["{profit}"] = (string)netamount;
+		req->misc->channel->trigger_special(special, (["user": req->misc->channel->login]), prov);
 		if (grossamount) G->G->goal_bar_autoadvance(req->misc->channel,
 			(["user": req->misc->channel->login, "from_name": data->username || "Anonymous"]),
 			special[1..], grossamount,

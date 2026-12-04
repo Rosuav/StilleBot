@@ -66,7 +66,7 @@ window.cmdedit_collections = {
 	monitors: { }, //[channel] Map a monitor ID to its details
 	pointsrewards: [], //[channel] List of all channel point rewards available
 	voices: {0: "Bot's own voice"}, //[channel] Map a voice ID (Twitch user ID) to the description etc, for all authenticated voices
-	specials: { }, //Specifications for specials. Has an entry for each relevant special, giving its description, params, etc.
+	specials: { }, //Specifications for specials. Has an entry for each relevant special, giving its description, provisions, etc.
 };
 
 ws_sync.register_callback(function cmdedit_update_collections(msg) {
@@ -100,7 +100,7 @@ export function get_command_basis(cmd) {
 		set_content("#advanced_view h3", ["Edit special response ", CODE("!" + cmd.id.split("#")[0])]);
 		return {
 			type: "anchor_special",
-			_provides: {"{username}": spec.originator, "{uid}": "ID of that person", ...spec.params},
+			_provides: {"{username}": spec.originator, "{uid}": "ID of that person", ...spec.provisions},
 			_desc: "Happens when: " + spec.desc,
 			_shortdesc: spec.desc, //Needs to be even shorter though
 		};

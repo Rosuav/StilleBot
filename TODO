@@ -305,9 +305,14 @@
   destructively. Add more to the xfr package:
   - Anything that sleeps may need to be checked (compare twitch_apis::shoutout which
     now uses xfr_call_out instead of sleeping)
-* Builtins have vars_provided, specials have params, which are the same thing. Builtin
-  params are very different. Synchronize specials on having provisions, to simplify the
-  wording and avoid confusion.
+* Builtins have vars_provided, specials have provisions, which are the same thing. Specials
+  have an alias "params" for this; builtin params are very different. Synchronize specials on
+  using the name "provisions", and eventually remove the "params" alias. Consider renaming
+  vars_provided to provisions, thus synchronizing completely.
+  - Builtins also have message_params, which is what provides those values. Rename (and
+    keep an alias - default impl for the new func should return message_params()); to what?
+    I don't like the Java pattern of execute() but this is really the one function that does
+    the real work.
 * Check command_gui.js and see if uses of propedit.type need to check propedit_type_override
   first. Also, see if we no longer need to carry this as a parameter.
 * Integration with ArtistStore

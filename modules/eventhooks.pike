@@ -53,14 +53,14 @@ mapping(string:mapping(string:mixed)) specials_flags = ([]);
 
 @({"channel:read:polls|channel:manage:polls", "channel.poll.begin", "1"}):
 mapping pollbegin(object channel, mapping info) {
-	mapping params = ([
+	mapping prov = ([
 		"{title}": info->title,
 		"{choices}": (string)sizeof(info->choices),
 		"{points_per_vote}": (string)(info->channel_points_voting->enabled && info->channel_points_voting->amount_per_vote),
 	]);
 	foreach (info->choices; int i; mapping ch)
-		params["{choice_" + (i+1) + "_title}"] = ch->title;
-	return params;
+		prov["{choice_" + (i+1) + "_title}"] = ch->title;
+	return prov;
 }
 
 @retain: multiset polls_ended = (<>); //Twitch sends me double notifications. Suppress the duplicates.
@@ -68,56 +68,56 @@ mapping pollbegin(object channel, mapping info) {
 mapping pollended(object channel, mapping info) {
 	if (polls_ended[info->id]) return 0;
 	polls_ended[info->id] = 1;
-	mapping params = pollbegin(channel, info);
+	mapping prov = pollbegin(channel, info);
 	int top = 0;
 	foreach (info->choices; int i; mapping ch) {
 		string pfx = "{choice_" + (i+1) + "_";
-		params[pfx + "votes}"] = (string)ch->votes;
-		params[pfx + "pointsvotes}"] = (string)ch->channel_points_votes;
+		prov[pfx + "votes}"] = (string)ch->votes;
+		prov[pfx + "pointsvotes}"] = (string)ch->channel_points_votes;
 		if (ch->votes > info->choices[top]->votes) top = i;
 	}
-	params["{winner_title}"] = info->choices[top]->title;
-	return params;
+	prov["{winner_title}"] = info->choices[top]->title;
+	return prov;
 }
 
 @({"channel:read:predictions|channel:manage:predictions", "channel.prediction.lock", "1"}):
 mapping predictionlocked(object channel, mapping info) {
-	mapping params = ([
+	mapping prov = ([
 		"{title}": info->title,
 		"{choices}": (string)sizeof(info->outcomes),
 		"{status}": info->status, //"resolved" or "canceled"
 	]);
 	foreach (info->outcomes; int i; mapping ch) {
 		string pfx = "{choice_" + (i+1) + "_";
-		params[pfx + "title}"] = ch->title;
-		params[pfx + "users}"] = (string)ch->users;
-		params[pfx + "points}"] = (string)ch->channel_points;
+		prov[pfx + "title}"] = ch->title;
+		prov[pfx + "users}"] = (string)ch->users;
+		prov[pfx + "points}"] = (string)ch->channel_points;
 		foreach (ch->top_predictors; int j; mapping person) {
 			string pfx = pfx + "top_" + (j+1) + "_";
-			params[pfx + "user}"] = person->user_name;
-			params[pfx + "userid}"] = person->user_id;
-			params[pfx + "points_used}"] = (string)person->channel_points_used;
-			params[pfx + "points_won}"] = (string)person->channel_points_won; //0 if you were on the losing side
+			prov[pfx + "user}"] = person->user_name;
+			prov[pfx + "userid}"] = person->user_id;
+			prov[pfx + "points_used}"] = (string)person->channel_points_used;
+			prov[pfx + "points_won}"] = (string)person->channel_points_won; //0 if you were on the losing side
 		}
 	}
-	return params;
+	return prov;
 }
 
 @({"channel:read:predictions|channel:manage:predictions", "channel.prediction.end", "1"}):
 mapping predictionended(object channel, mapping info) {
-	mapping params = predictionlocked(channel, info);
-	params["{status}"] = info->status; //"resolved" or "canceled"
+	mapping prov = predictionlocked(channel, info);
+	prov["{status}"] = info->status; //"resolved" or "canceled"
 	string winner_pfx, loser_pfx;
 	foreach (info->outcomes; int i; mapping ch) {
 		string pfx = "{choice_" + (i+1) + "_";
 		if (ch->id == info->winning_outcome_id) winner_pfx = pfx;
 		else if (sizeof(info->outcomes) == 2) loser_pfx = pfx;
 	}
-	if (winner_pfx) foreach (params; string kwd; string val)
-		if (has_prefix(kwd, winner_pfx)) params["{winner_" + kwd - winner_pfx] = val;
-	if (loser_pfx) foreach (params; string kwd; string val)
-		if (has_prefix(kwd, loser_pfx)) params["{loser_" + kwd - loser_pfx] = val;
-	return params;
+	if (winner_pfx) foreach (prov; string kwd; string val)
+		if (has_prefix(kwd, winner_pfx)) prov["{winner_" + kwd - winner_pfx] = val;
+	if (loser_pfx) foreach (prov; string kwd; string val)
+		if (has_prefix(kwd, loser_pfx)) prov["{loser_" + kwd - loser_pfx] = val;
+	return prov;
 }
 
 @({"channel:read:ads", "channel.ad_break.begin", "1"}):
@@ -262,7 +262,7 @@ void specials_check_hooks(object channel) {
 
 function make_eventhook_handler(string hookname) {
 	return lambda(object channel, mapping info) {
-		mapping params = channel && this[hookname](channel, info);
+		mapping prov = channel && this[hookname](channel, info);
 		mapping user = ([ //For most event hooks, $$ is the broadcaster.
 			"user": channel && channel->login,
 			"displayname": channel && channel->config->display_name,
@@ -271,7 +271,7 @@ function make_eventhook_handler(string hookname) {
 		//The hook function may report a different $$ user. It is provided as a mapping
 		//of the same three as above, but if only user or uid is provided, the rest will
 		//be fetched.
-		if (mapping u = params && m_delete(params, "$$")) {
+		if (mapping u = prov && m_delete(prov, "$$")) {
 			user = u;
 			if (!u->user || !u->displayname || !u->uid) {
 				mapping info = cached_user_info(u->uid ? (int)u->uid : u->user);
@@ -279,7 +279,7 @@ function make_eventhook_handler(string hookname) {
 				else user = (["uid": info->id, "displayname": info->display_name, "user": info->login]);
 			}
 		}
-		if (params) channel->trigger_special("!" + hookname, user, params);
+		if (prov) channel->trigger_special("!" + hookname, user, prov);
 	};
 }
 

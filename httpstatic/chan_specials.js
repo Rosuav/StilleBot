@@ -2,11 +2,11 @@ import {choc, set_content, DOM, on} from "https://rosuav.github.io/choc/factory.
 const {A, B, BUTTON, CODE, DETAILS, DIV, INPUT, LABEL, LI, STYLE, SUMMARY, TD, TR, UL} = choc; //autoimport
 import {render_command, cmd_configure} from "$$static||command_editor.js$$";
 
-const describe_param = (p, desc) => LI([CODE(p), " - " + desc]);
-function describe_all_params(cmd) {
-	return [describe_param("$$", cmd.originator), describe_param("{uid}", "ID of that person")].concat(
+const describe_provision = (p, desc) => LI([CODE(p), " - " + desc]);
+function describe_all_provisions(cmd) {
+	return [describe_provision("$$", cmd.originator), describe_provision("{uid}", "ID of that person")].concat(
 		Object.entries(cmd.params).sort((a, b) => a[0].localeCompare(b[0]))
-			.map(([p, desc]) => describe_param(p, desc))
+			.map(([p, desc]) => describe_provision(p, desc))
 	);
 }
 
@@ -48,7 +48,7 @@ export function render(data) {
 					DETAILS([
 						SUMMARY("Happens when: " + cmd.desc),
 						"Parameters: ",
-						UL(describe_all_params(cmd)),
+						UL(describe_all_provisions(cmd)),
 					]),
 					scopes_required[cmd.id] === "bcaster" ? [
 						B("NOTE:"),
