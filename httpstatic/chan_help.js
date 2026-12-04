@@ -1,5 +1,5 @@
 import {choc, set_content, DOM, on} from "https://rosuav.github.io/choc/factory.js";
-const {BR} = choc; //autoimport
+const {BR, LI, SPAN} = choc; //autoimport
 
 function get_tips(el) {
 	const tips = [];
@@ -26,6 +26,11 @@ on("submit", "#whisperform", e => {
 	if (message) ws_sync.send({cmd: "whisper", message});
 	DOM("#whisper").value = "";
 });
+export function sockmsg_whisper(msg) {
+	const li = DOM("#whisper_results").appendChild(LI({class: "new"}, SPAN(msg.result)));
+	setTimeout(() => li.className = "", 1000);
+	setTimeout(() => li.remove(), 60000);
+}
 
 function newtip() {
 	set_content("#tip", [

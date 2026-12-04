@@ -18,6 +18,8 @@ the bot's creator and maintainer.
 > [jump into chat](https://twitch.tv/rosuav :target=_blank) and ask there. He's always happy to help!
 > {:#is_live hidden}
 >
+> <ul id=whisper_results></ul>
+>
 > <form id=whisperform hidden>
 > Need to send a quick message right now?<br>
 > <input id=whisper size=60> [Whisper](:type=submit)
@@ -42,6 +44,18 @@ the bot's creator and maintainer.
 #avatar {
 	max-height: 1.2em;
 	vertical-align: middle;
+}
+#whisper_results li {
+	margin: 12px 0;
+}
+#whisper_results li span {
+	transition: all 30s;
+	border: 1px solid transparent;
+	padding: 4px;
+}
+#whisper_results li.new span {
+	background: #aaffcc;
+	border: 1px solid green;
 }
 </style>
 
@@ -120,7 +134,7 @@ mapping get_state(string group) {
 	if (chanid == G->G->bot_uid) broadcast((["cmd": "update", "online": 0]));
 }
 
-@"is_mod": mapping wscmd_whisper(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+@"is_mod": __async__ mapping wscmd_whisper(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	string from = "channel https://twitch.tv/" + channel->login;
 	string user = conn->session->user->login;
 	if (user != channel->login) from += " mod " + user;
@@ -129,17 +143,20 @@ mapping get_state(string group) {
 		//If I'm currently live, send the message in chat rather than as a whisper.
 		//It's more reliable, and probably will be noticed quicker.
 		G->G->irc->id[G->G->bot_uid]->send(0, "maayaKey " + message);
+		return (["cmd": "whisper", "result": "Message sent via chat - jump across to Rosuav's channel to see a response"]);
 	} else {
 		//Send a whisper from MustardMine to Rosuav. If you're running your own copy of the
 		//bot, figure out two users that you can use for this, since you can't whisper yourself.
 		int voiceid = 279141671;
-		twitch_api_request(sprintf(
+		mapping ret = await(twitch_api_request(sprintf(
 			"https://api.twitch.tv/helix/whispers?from_user_id=%d&to_user_id=%d",
 				voiceid, G->G->bot_uid),
 			(["Authorization": voiceid]), ([
 				"method": "POST",
 				"json": (["message": message]),
 			]),
-		);
+		));
+		//TODO: Error checking
+		return (["cmd": "whisper", "result": "Whisper sent."]);
 	}
 }
