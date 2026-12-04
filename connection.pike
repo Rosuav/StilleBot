@@ -592,10 +592,10 @@ class channel(mapping identity) {
 			if (objectp(handler)) {
 				string|array param = _substitute_vars(message->builtin_param || "", vars, person, cfg->users);
 				if (stringp(param)) param = ({param});
-				mapping params = await(spawn_task(handler->message_params(this, person, param, cfg)));
-				if (!params) return; //No params? No output.
-				mapping cfg_changes = m_delete(params, "cfg") || ([]);
-				await(_send_with_catch(person, message->message, vars | params, cfg | cfg_changes));
+				mapping prov = await(spawn_task(handler->perform_builtin(this, person, param, cfg)));
+				if (!prov) return; //No provisions? No output. (Note that empty provisions will still send the contained messages.)
+				mapping cfg_changes = m_delete(prov, "cfg") || ([]);
+				await(_send_with_catch(person, message->message, vars | prov, cfg | cfg_changes));
 				return;
 			}
 			else message = (["message": sprintf("Bad builtin name %O", message->builtin)]); //Log error instead?

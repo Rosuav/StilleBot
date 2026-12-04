@@ -134,7 +134,7 @@ class builtin_redirect(object canonical) {
 	mixed builtin_param;
 	mapping|array vars_provided;
 	string scope_required;
-	function message_params;
+	function message_params, perform_builtin;
 	protected void create() {
 		builtin_name = canonical->builtin_name + " (deprecated)";
 		builtin_description = canonical->builtin_description;
@@ -142,6 +142,7 @@ class builtin_redirect(object canonical) {
 		vars_provided = canonical->vars_provided;
 		scope_required = canonical->scope_required;
 		message_params = canonical->message_params;
+		perform_builtin = canonical->perform_builtin;
 	}
 }
 
@@ -174,11 +175,13 @@ class builtin_command {
 	constant command_suggestions = 0; //Set this to provide some suggestions (which will show up as enableable features)
 	constant scope_required = ""; //If nonblank, will be offered as a suggestion any time this builtin is used. TODO: Make this more flexible, so some parameters can ask for scope, others not?
 
-	//Override this either as-is or as an async function to return the useful params.
+	//Override this either as-is or as an async function to do the work and return any useful provisions.
 	//Note that the person mapping may be as skeletal as (["user": "Nobody"]) - all
 	//other keys are optional.
 	//The params will be an array of as many strings as builtin_param allows (if it's
 	//a string directly, that's equivalent to an array of that one string).
+	mapping|Concurrent.Future perform_builtin(object channel, mapping person, array params, mapping cfg) {return message_params(channel, person, params, cfg);}
+	//Deprecated alternate name for perform_builtin - will be called if perform_builtin is not implemented
 	mapping|Concurrent.Future message_params(object channel, mapping person, array params, mapping cfg) { }
 
 	protected void create(string name)
