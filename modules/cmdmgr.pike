@@ -71,12 +71,14 @@ void fix_specials() {
 	foreach (values(G->G->special_triggers), object spec) {
 		if (stringp(spec->provisions) && spec->provisions != "") {
 			mapping prov = ([]);
+			array prov_migrate = ({ });
 			foreach (spec->provisions / ", ", string p) {
 				prov["{" + p + "}"] = SPECIAL_PROVISIONS[p] || p;
 				special_uses[p] += ({spec->id});
+				prov_migrate += ({({"{" + p + "}", SPECIAL_PROVISIONS[p] || p})});
 			}
 			spec->provisions = spec->params = prov; //Also save back to the deprecated alias name
-			//werror("Special %O provisions s/be %O\n", spec->id, prov); //Migration aid
+			//werror("Special %O provisions s/be: ([\n%{\t%q: %q,\n%}])\n", spec->id, prov_migrate);
 		}
 	}
 	if (0) {
