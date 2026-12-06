@@ -58,7 +58,7 @@ __async__ void hook_authrevoked(mapping data) {
 	}
 }
 
-__async__ mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) {
+__async__ string|mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) {
 	//Hack: Using this for Google oauth for the timebeing. Should probably put that over onto /authenticate instead.
 	if (req->variables->code && has_value(req->variables->scope || "??", "https://www.googleapis.com/auth/")) {
 		mapping state = m_delete(G->G->google_logins_pending, req->variables->state);
@@ -98,6 +98,26 @@ __async__ mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) 
 		//Redirecting back to the calendar page probably means people will have two tabs open.
 		//Probably not worth the hassle though. They can always close this one anyway.
 		return redirect("/c/calendar");
+	}
+	if (string sig = req->request_headers["x-tiltify-signature"]) {
+		if (string other = req->request_type == "POST" && !is_active_bot() && get_active_bot()) {
+			//As per the equivalent handling in chan_integrations. Note that the URL cannot specify the
+			//channel, as there's only one endpoint for all of Tiltify.
+			constant headers = (<"x-tiltify-signature", "x-tiltify-timestamp", "content-type">);
+			werror("Forwarding Tiltify webhook...\n");
+			Concurrent.Future fwd = Protocols.HTTP.Promise.post_url("https://" + other + req->not_query,
+				Protocols.HTTP.Promise.Arguments((["headers": req->request_headers & headers, "data": req->body_raw])));
+			return "Passing it along.";
+		}
+		string ts = req->request_headers["x-tiltify-timestamp"];
+		mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
+		object signer = Crypto.SHA256.HMAC(cfg->signingid || "");
+		werror("Got a Tiltify webhook, checking sig...\n");
+		if (sig != MIME.encode_base64(signer(ts + ". " + req->body_raw)))
+			return (["error": 418, "data": "My teapot thinks your signature is wrong."]);
+		mapping body = Standards.JSON.decode_utf8(req->body_raw);
+		werror("Signature verified!\n%O\n", body);
+		return "Thanks!";
 	}
 	function|zero handler;
 	foreach (indices(this), string func)
