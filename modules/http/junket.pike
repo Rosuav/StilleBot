@@ -58,6 +58,61 @@ __async__ void hook_authrevoked(mapping data) {
 	}
 }
 
+//Not retained or transferred; is only used to check donations within 60 seconds, so they will
+//quietly expire before there's any need for concern.
+multiset(string) seen_tiltify_donations = (<>);
+__async__ void tiltify_public_direct_fact_updated(mapping cfg, mapping body) {
+	string id = body->data->?id;
+	if (!id) return; //Might be a test event - they don't associate with specific campaigns
+	//I don't seem to get the donation_updated signal, so instead, we query the donations,
+	//and pick out the most recent.
+	//TODO maybe: Cache the auth, since it should last for a little while (not sure how long exactly)
+	mapping auth = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.post_url(
+		"https://v5api.tiltify.com/oauth/token",
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Content-Type": "application/json",
+		]), "data": Standards.JSON.encode(([
+			"grant_type": "client_credentials",
+			"client_id": cfg->clientid,
+			"client_secret": cfg->clientsecret,
+		]))]))
+	))->get());
+	//To get the most recent donation(s), we look at when the message was sent to us, back off by one minute,
+	//and get all donations since then.
+	//TODO: What about refunds etc? Matched donos? It may be necessary to have the !!charity special also
+	//receive the current amount_raised, and be able to state that there is NO recent donation. That way, a
+	//goal bar could be bound to the actual amount, while still advancing correctly when there's a donation.
+	object ts = time_from_iso(body->meta->generated_at)->add(-60, Calendar.ISO.Second);
+	string start = replace(ts->format_xtime(), " ", "T") + "Z";
+	mapping donos = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.get_url(
+		"https://v5api.tiltify.com/api/public/campaigns/" + id + "/donations?completed_after=" + start,
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Authorization": "Bearer " + auth->access_token,
+		])]))
+	))->get());
+	if (!sizeof(donos->data || ({ }))) return;
+	foreach (cfg->tracked_campaigns[?id] || ({ }), int chanid) {
+		//mapping tf = await(G->G->DB->load_config(chanid, "tiltify"));
+		object channel = G->G->irc->id[chanid]; if (!channel) continue;
+		foreach (donos->data, mapping dono) {
+			if (seen_tiltify_donations[dono->id]) continue;
+			seen_tiltify_donations[dono->id] = 1;
+			mapping person = (["user": dono->donor_name]);
+			catch {
+				mapping p = await(get_user_info(dono->donor_name, "login"));
+				person = (["user": p->login, "displayname": p->display_name, "uid": (int)p->id]);
+			}; //If error, just keep the stub.
+			string amt = dono->amount->value;
+			if (has_suffix(amt, ".00")) amt -= ".00";
+			channel->trigger_special("!charity", person, ([
+				"{platform}": "tiltify",
+				"{amount}": amt + " " + dono->amount->currency,
+				"{donorname}": dono->donor_name,
+			]));
+		}
+	}
+}
+
 __async__ string|mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) {
 	//Hack: Using this for Google oauth for the timebeing. Should probably put that over onto /authenticate instead.
 	if (req->variables->code && has_value(req->variables->scope || "??", "https://www.googleapis.com/auth/")) {
@@ -117,19 +172,9 @@ __async__ string|mapping(string:mixed) http_request(Protocols.HTTP.Server.Reques
 			return (["error": 418, "data": "My teapot thinks your signature is wrong."]);
 		mapping body = Standards.JSON.decode_utf8(req->body_raw);
 		werror("Signature verified!\n%O\n", body);
-		string id = body->data->?id;
-		if (!id) return "Not for a campaign I recognize"; //Might be a test event - they don't associate with specific campaigns
-		//NO DONOR NAME KNOWN AS YET
-		mapping person = (["user": "Anonymous"]);
-		foreach (cfg->tracked_campaigns[?id] || ({ }), int chanid) {
-			//mapping tf = await(G->G->DB->load_config(chanid, "tiltify"));
-			object channel = G->G->irc->id[chanid]; if (!channel) continue;
-			channel->trigger_special("!charity", person, ([
-				"{platform}": "tiltify",
-				"{amount}": "??",
-				"{donorname}": "??",
-			]));
-		}
+		string event = body->meta->?event_type;
+		if (!event) return "Unknown event type";
+		if (function f = this["tiltify_" + replace(event, ":", "_")]) f(cfg, body);
 		return "Thanks!";
 	}
 	function|zero handler;
