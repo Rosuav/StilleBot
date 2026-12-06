@@ -881,19 +881,44 @@ __async__ void update_makeship_campaign(int chanid, string pfmid, mapping|zero d
 	//TODO: If the access token has expired, refresh it; if refresh fails, recommend reauthenticating.
 	//The access token lasts two hours, the refresh 90 days; the expiration on the refresh token is not
 	//announced (but is documented).
+	//(The above TODO needs to move to somewhere else; this is now actually using client credentials instead)
 	mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
 	mapping tf = await(G->G->DB->load_config(channel->userid, "tiltify"));
 	if (!tf->auth) return (["cmd": "tiltify_track", "error": "Need to authenticate first"]);
+	mapping auth = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.post_url(
+		"https://v5api.tiltify.com/oauth/token",
+		Protocols.HTTP.Promise.Arguments((["headers": ([
+			"Content-Type": "application/json",
+		]), "data": Standards.JSON.encode(([
+			"grant_type": "client_credentials",
+			"client_id": cfg->clientid,
+			"client_secret": cfg->clientsecret,
+			"scope": "webhooks:write",
+		]))]))
+	))->get());
 	mapping ret = Standards.JSON.decode_utf8(await(Protocols.HTTP.Promise.put_url(
 		"https://v5api.tiltify.com/api/private/webhook_endpoints/" + cfg->endpointid + "/webhook_subscriptions/" + msg->id,
 		Protocols.HTTP.Promise.Arguments((["headers": ([
 			"Content-Type": "application/json",
-			"Authorization": "Bearer " + tf->auth->access_token,
+			"Authorization": "Bearer " + auth->access_token,
 		]), "data": Standards.JSON.encode(([
 			"event_types": ({"public:direct:donation_updated", "public:direct:fact_updated"}),
 		]))]))
 	))->get());
 	werror("RESULT %O\n", ret);
+	if (ret->data->?id) {
+		//Seems to be successful. Record that this channel wants this campaign.
+		//TODO: Have an "untrack" operation that removes it from the channel's track list,
+		//and empties out as needed.
+		await(G->G->DB->mutate_config(channel->userid, "tiltify") {mapping tf = __ARGS__[0];
+			if (!tf->tracked_campaigns) tf->tracked_campaigns = ([]);
+			tf->tracked_campaigns[msg->id] = ret->data;
+		});
+		await(G->G->DB->mutate_config(0, "tiltify") {mapping cfg = __ARGS__[0];
+			if (!cfg->tracked_campaigns) cfg->tracked_campaigns = ([]);
+			cfg->tracked_campaigns[msg->id] += ({channel->userid});
+		});
+	}
 	return (["cmd": "tiltify_track"]);
 }
 

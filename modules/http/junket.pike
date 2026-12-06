@@ -113,10 +113,23 @@ __async__ string|mapping(string:mixed) http_request(Protocols.HTTP.Server.Reques
 		mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
 		object signer = Crypto.SHA256.HMAC(cfg->signingid || "");
 		werror("Got a Tiltify webhook, checking sig...\n");
-		if (sig != MIME.encode_base64(signer(ts + ". " + req->body_raw)))
+		if (sig != MIME.encode_base64(signer(ts + "." + req->body_raw)))
 			return (["error": 418, "data": "My teapot thinks your signature is wrong."]);
 		mapping body = Standards.JSON.decode_utf8(req->body_raw);
 		werror("Signature verified!\n%O\n", body);
+		string id = body->data->?id;
+		if (!id) return "Not for a campaign I recognize"; //Might be a test event - they don't associate with specific campaigns
+		//NO DONOR NAME KNOWN AS YET
+		mapping person = (["user": "Anonymous"]);
+		foreach (cfg->tracked_campaigns[?id] || ({ }), int chanid) {
+			//mapping tf = await(G->G->DB->load_config(chanid, "tiltify"));
+			object channel = G->G->irc->id[chanid]; if (!channel) continue;
+			channel->trigger_special("!charity", person, ([
+				"{platform}": "tiltify",
+				"{amount}": "??",
+				"{donorname}": "??",
+			]));
+		}
 		return "Thanks!";
 	}
 	function|zero handler;
