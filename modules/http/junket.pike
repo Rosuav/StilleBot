@@ -167,11 +167,10 @@ __async__ string|mapping(string:mixed) http_request(Protocols.HTTP.Server.Reques
 		string ts = req->request_headers["x-tiltify-timestamp"];
 		mapping cfg = await(G->G->DB->load_config(0, "tiltify"));
 		object signer = Crypto.SHA256.HMAC(cfg->signingid || "");
-		werror("Got a Tiltify webhook, checking sig...\n");
 		if (sig != MIME.encode_base64(signer(ts + "." + req->body_raw)))
 			return (["error": 418, "data": "My teapot thinks your signature is wrong."]);
 		mapping body = Standards.JSON.decode_utf8(req->body_raw);
-		werror("Signature verified!\n%O\n", body);
+		werror("Tiltify webhook! %O\n", body);
 		string event = body->meta->?event_type;
 		if (!event) return "Unknown event type";
 		if (function f = this["tiltify_" + replace(event, ":", "_")]) f(cfg, body);
