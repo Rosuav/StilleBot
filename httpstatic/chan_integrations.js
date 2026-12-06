@@ -69,7 +69,9 @@ export function render(data) {
 		data.tiltify.campaigns && UL(data.tiltify.campaigns.map(cp => LI({"data-id": cp.id}, [
 			A({href: "https://tiltify.com" + cp.url, target: "_blank"}, cp.name),
 			" (raised " + cp.amount_raised.value + " " + cp.amount_raised.currency + ") ",
-			BUTTON({class: "tiltify_track"}, "Start tracking"),
+			(data.tiltify.tracked_campaigns||{})[cp.id]
+				? BUTTON({class: "tiltify_untrack"}, "Stop tracking")
+				: BUTTON({class: "tiltify_track"}, "Start tracking"),
 		]))),
 	]);
 	if (data.makeship_campaigns) set_content("#makeship_campaigns", data.makeship_campaigns.map(cp => LI({"data-id": cp.pfmid}, [
@@ -176,3 +178,4 @@ on("click", "#makeship_campaigns .confirmdelete", simpleconfirm("Stop tracking t
 	e => ws_sync.send({cmd: "makeship_untrack", pfmid: e.match.closest_data("id")})));
 
 on("click", ".tiltify_track", e => ws_sync.send({cmd: "tiltify_track", id: e.match.closest_data("id")}));
+on("click", ".tiltify_untrack", e => ws_sync.send({cmd: "tiltify_untrack", id: e.match.closest_data("id")}));

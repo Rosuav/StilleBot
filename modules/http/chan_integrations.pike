@@ -438,7 +438,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 		"fwurl": fw->url, "fwusername": fw->username,
 		"paturl": pat->campaign_url, //May be null
 		"makeship_campaigns": ms->campaigns || ({ }), //Can also contain Kickstarter campaigns
-		"tiltify": tf->user && tf->user | (["campaigns": tf->campaigns]),
+		"tiltify": tf->user && tf->user | (tf & (<"campaigns", "tracked_campaigns">)),
 	]);
 }
 
@@ -918,8 +918,29 @@ __async__ void update_makeship_campaign(int chanid, string pfmid, mapping|zero d
 			if (!cfg->tracked_campaigns) cfg->tracked_campaigns = ([]);
 			cfg->tracked_campaigns[msg->id] += ({channel->userid});
 		});
+		send_updates_all(conn->group);
 	}
 	return (["cmd": "tiltify_track"]);
+}
+
+@"is_mod": __async__ mapping wscmd_tiltify_untrack(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	if (!stringp(msg->id)) return (["error": "Bad message"]);
+	//NOTE: For simplicity's sake, we don't actually remove the webhook here. Instead, we just remove the
+	//linkage from the campaign ID to this channel, meaning that it will no longer invoke !!charity.
+	//If you then start tracking the same campaign again, we will reestablish the webhook, but Tiltify
+	//uses PUT semantics with corresponding idempotency.
+	await(G->G->DB->mutate_config(channel->userid, "tiltify") {mapping tf = __ARGS__[0];
+		if (!tf->tracked_campaigns) return;
+		m_delete(tf->tracked_campaigns, msg->id);
+		//Could remove the whole mapping if it's empty but no big deal
+	});
+	await(G->G->DB->mutate_config(0, "tiltify") {mapping cfg = __ARGS__[0];
+		if (!cfg->tracked_campaigns) return;
+		cfg->tracked_campaigns[msg->id] -= ({channel->userid});
+		if (!sizeof(cfg->tracked_campaigns[msg->id])) m_delete(cfg->tracked_campaigns, msg->id);
+	});
+	send_updates_all(conn->group);
+	return (["cmd": "tiltify_untrack"]);
 }
 
 protected void create(string name) {::create(name); call_out(check_makeship_when_active, 2, ([]));}
