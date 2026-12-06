@@ -6,6 +6,9 @@ mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) {
 	return redirect("commands"); //You shouldn't be going to /c/cmdedit, it's just a sub-socket
 }
 
+//CAUTION: Socket message handlers in this file can be called even if the socket has not subscribed.
+//Do not rely on websocket_validate for authentication; use @"is_mod": as applicable (or explicitly
+//check that subscription_type/subscription_group is what you expect).
 bool need_mod(string grp) {return 1;}
 string websocket_validate(mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	if (string err = ::websocket_validate(conn, msg)) return err;
@@ -105,8 +108,13 @@ void update_command(object channel, string command) {
 	update_channel_collection(channel, "pointsrewards", G->G->pointsrewards[channel->userid] || ({ }));
 }
 
-void wscmd_cmdedit_update(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
-	echoable_message valid = G->G->cmdmgr->update_command(channel, (conn->subscription_group / "#")[0], msg->cmdname, msg->response, ([
+@"is_mod": void wscmd_cmdedit_update(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	//You have to subscribe to commands, specials, or triggers, and can only update the category you
+	//subscribed to. (Maybe this restriction should be relaxed?)
+	if (!conn->subscription_group) return;
+	string mode = has_prefix(conn->subscription_group, "!!trigger") ? "!!trigger"
+		: has_prefix(conn->subscription_group, "!!") ? "!!" : "";
+	echoable_message valid = G->G->cmdmgr->update_command(channel, mode, msg->cmdname, msg->response, ([
 		"original": msg->original,
 		"language": msg->language == "mustard" ? "mustard" : "",
 	]));
@@ -117,7 +125,7 @@ void wscmd_cmdedit_update(object channel, mapping(string:mixed) conn, mapping(st
 		conn->sock->send_text(Standards.JSON.encode((["cmd": "newtrigger", "response": valid[1][-1]])));
 	}
 }
-void wscmd_cmdedit_delete(object c, mapping conn, mapping msg) {wscmd_cmdedit_update(c, conn, msg | (["response": ""]));} //Deprecated - just call update with a blank response
+@"is_mod": void wscmd_cmdedit_delete(object c, mapping conn, mapping msg) {wscmd_cmdedit_update(c, conn, msg | (["response": ""]));} //Deprecated - just call update with a blank response
 
 //This should probably go somewhere else, but really, we should just be as consistent as possible
 //with key names.
@@ -129,7 +137,7 @@ mapping user_to_person(mapping user) {
 	]);
 }
 
-__async__ void wscmd_cmdedit_execute(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+@"is_mod": __async__ void wscmd_cmdedit_execute(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	string cmdname = "validateme";
 	if (conn->subgroup == "!!" && stringp(msg->cmdname) && has_prefix(msg->cmdname, "!")) cmdname = msg->cmdname;
 	array valid = G->G->cmdmgr->validate_command(channel, conn->subgroup, cmdname, msg->response, ([
@@ -153,7 +161,7 @@ __async__ void wscmd_cmdedit_execute(object channel, mapping(string:mixed) conn,
 	}
 }
 
-void wscmd_cmdedit_deletereward(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+@"is_mod": void wscmd_cmdedit_deletereward(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	//Not technically part of command management, but intended for use alongside it.
 	twitch_api_request("https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id="
 			+ channel->userid + "&id=" + msg->redemption,
@@ -162,7 +170,7 @@ void wscmd_cmdedit_deletereward(object channel, mapping(string:mixed) conn, mapp
 	);
 }
 
-void websocket_cmd_cmdedit_validate(mapping(string:mixed) conn, mapping(string:mixed) msg) {
+@"is_mod": void websocket_cmd_cmdedit_validate(mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	[object channel, string mode] = split_channel(conn->subscription_group);
 	if (!channel) return 0; //Fake-mod mode is okay here (this handles tab switching inside the editor)
 	if (mode == "-" && has_prefix(msg->cmdname, "changetab_")) mode = ""; //When saving to somewhere other than the normal collections, it's okay to validate for tab-changing purposes.
@@ -184,7 +192,7 @@ void websocket_cmd_cmdedit_validate(mapping(string:mixed) conn, mapping(string:m
 	conn->sock->send_text(Standards.JSON.encode((["cmd": "cmdedit_validated", "cmdname": cmdname, "response": valid[2]]), 4));
 }
 
-__async__ void websocket_cmd_cmdedit_list_emotes(mapping(string:mixed) conn, mapping(string:mixed) msg) {
+@"is_mod": __async__ void websocket_cmd_cmdedit_list_emotes(mapping(string:mixed) conn, mapping(string:mixed) msg) {
 	[object channel, string mode] = split_channel(conn->subscription_group);
 	if (!channel) return 0; //Fake-mod mode is okay here too for the same reason (emote picker)
 	mapping voices = G->G->DB->load_cached_config(channel->userid, "voices");

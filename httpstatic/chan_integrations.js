@@ -25,7 +25,8 @@ cmd_configure({
 		};
 	},
 	save_command: (cmdname, original, response, language) => {
-		ws_sync.send({cmd: "set_action", pfmid: cmdname, response, language});
+		if (cmdname === "!charity") ws_sync.send({cmd: "cmdedit_update", cmdname, original, response, language});
+		else ws_sync.send({cmd: "set_action", pfmid: cmdname, response, language});
 	},
 });
 
