@@ -39,6 +39,7 @@ void check_for_variables(string type, string name, echoable_message response, st
 				1);
 		}
 		check_for_variables(type, name, response->message, varname, info);
+		check_for_variables(type, name, response->otherwise, varname, info);
 	}
 }
 
