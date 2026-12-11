@@ -698,7 +698,7 @@ on("click", ".editbtn", e => {
 	}
 });
 
-on("click", ".onlvlup", e => open_advanced_view({id: "-", message: editables[editing_monitor]?.onlvlup}));
+on("click", ".onlvlup", e => open_advanced_view({id: "-", message: editables[editing_monitor]?.onlvlup || ""}));
 
 on("click", ".deletebtn", simpleconfirm("Delete this monitor?", e =>
 	ws_sync.send({cmd: "deletemonitor", nonce: e.match.dataset.nonce})));
