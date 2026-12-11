@@ -774,6 +774,18 @@ mapping|zero delete_monitor(object channel, string nonce) {
 	delete_monitor(channel, msg->nonce);
 }
 
+@"is_mod": void wscmd_update_lvlup(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	mapping monitors = G->G->DB->load_cached_config(channel->userid, "monitors");
+	mapping mon = monitors[msg->nonce];
+	if (!mon) return 0;
+	array valid = G->G->cmdmgr->validate_command(channel, "", "-", msg->response, ([
+		"language": msg->language == "mustard" ? "mustard" : "",
+	]));
+	if (!valid) return;
+	if (valid[2] == "") m_delete(mon, "onlvlup"); else mon->onlvlup = valid[2];
+	G->G->DB->save_config(channel->userid, "monitors", monitors)->then() {send_updates_all(channel, "");};
+}
+
 //NOTE: This is a very rare message - a mutator that does not require mod powers or even a login.
 //The *only* thing you can do with it is (re)start a countdown configured to start on scene.
 void wscmd_sceneactive(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
@@ -826,7 +838,7 @@ void advance_goalbar(object channel, mapping|string info, mapping person, int ad
 	if (!extra) extra = ([]);
 	sscanf(info->text, "$%s$:%s", string varname, string txt);
 	if (!txt) return;
-	echoable_message lvlup = channel->commands[info->lvlupcmd];
+	echoable_message lvlup = info->onlvlup || channel->commands[info->lvlupcmd];
 	int prevtier = lvlup && calculate_current_goalbar_tier(channel, info)[2];
 	//HACK: If it's bit boss mode, we may need to change the from_name, and we may need to
 	//negate the advancement. Massive breach of encapsulation.
@@ -848,7 +860,7 @@ void advance_goalbar(object channel, mapping|string info, mapping person, int ad
 	int total = (int)channel->set_variable(varname, advance, "add"); //Abuse the fact that it'll take an int just fine for add :)
 	if (advance > 0 && lvlup) {
 		int newtier = calculate_current_goalbar_tier(channel, info)[2];
-		while (++prevtier <= newtier) channel->send(person, lvlup, (["%s": (string)prevtier, "{from_name}": from_name]));
+		while (++prevtier <= newtier) channel->send(person, lvlup, (["%s": (string)prevtier, "{tier}": (string)prevtier, "{from_name}": from_name]));
 	}
 	if (info->record_leaderboard) get_user_info(from_name, "login")->then() {
 		channel->set_variable("from*" + varname, advance, "add", (["from": (string)__ARGS__[0]->id]));

@@ -2,14 +2,30 @@ import {choc, set_content, DOM, on} from "https://rosuav.github.io/choc/factory.
 const {A, B, BR, BUTTON, CAPTION, CODE, DIV, FIELDSET, FIGCAPTION, FIGURE, IFRAME, IMG, INPUT, LABEL, LEGEND, LI, OPTGROUP, OPTION, P, SELECT, SPAN, TABLE, TBODY, TD, TEXTAREA, TFOOT, TH, THEAD, TR, UL} = choc; //autoimport
 import {update_display, formatters} from "$$static||monitor.js$$";
 import {simpleconfirm, TEXTFORMATTING, upload_to_library, form_values} from "$$static||utils.js$$";
-import {all_commands, cmd_configure, publish_command, open_advanced_view} from "$$static||command_editor.js$$";
+import {all_commands, cmd_configure, get_command_basis, publish_command, open_advanced_view} from "$$static||command_editor.js$$";
 
-//TODO: Make cmd_configure know about some standard types of configuration
-//Even better, have the command basis figured out from something inherent in the command
-//TODO: Instead of subscribing to make the drop-down, have a button that opens up the
-//command directly, and can thus create a command as well.
+const editables = { }, vargroups = { }, variables = { };
+let editing_monitor = "";
 cmd_configure({
 	subscribe: "",
+	get_command_basis: cmd => {
+		if (cmd.id !== "-") return get_command_basis(cmd); //eg the activation lists for claw game
+		set_content("#advanced_view h3", ["Edit actions for goal bar level up"]);
+		return {
+			type: "anchor_special",
+			_provides: {
+				"{username}": "The person who triggered the advancement", "{uid}": "ID of that person",
+				"{tier}": "Current goal bar tier",
+				"{from_name}": "Name of the person who levelled up the bar",
+			},
+			_desc: "Specify actions for this goal bar levelling up",
+			_shortdesc: "this goal bar levels up",
+		};
+	},
+	save_command: (cmdname, original, response, language) => {
+		if (cmdname !== "-") ws_sync.send({cmd: "cmdedit_update", cmdname, original, response, language});
+		else ws_sync.send({cmd: "update_lvlup", nonce: editing_monitor, response, language});
+	},
 });
 
 //Search a command recursively for a monitor action
@@ -49,7 +65,6 @@ function SLOT_ROW(i) {
 	]);
 }
 
-const editables = { }, vargroups = { }, variables = { };
 function set_values(info, elem) {
 	if (!info) return 0;
 	const slotsdisplay = elem.querySelector(".slotsdisplay");
@@ -480,7 +495,10 @@ set_content("#editgoalbar form div", TABLE({border: 1, "data-copystyles": 1}, [
 		//TODO: Have a "Show" button here that gives the same info as in the Variables page
 		//TODO: "Reset leaderboard" which will query all users and remove the per-user var for all of them
 	])]),
-	TR({class: "not-boss"}, [TH("On level up"), TD([
+	TR([TH("On level up"), TD([
+		BUTTON({type: "button", class: "onlvlup"}, "Edit actions"),
+	])]),
+	TR({class: "not-boss"}, [TH("On level up"), TD([ //deprecated
 		SELECT({name: "lvlupcmd", id: "cmdpicker", "data-nocopy": 1}, [OPTION("Loading...")]),
 		BR(), "Add and edit commands ", A({href: "commands"}, "on the Commands page"),
 	])]),
@@ -639,6 +657,7 @@ on("submit", "dialog form", async e => {
 	if (e.submitter.value === "cancel") return; //The "Cancel" button is actually a submit-type button to make it manage the dialog, but don't actually save anything
 	const dlg = e.match.closest("dialog");
 	const body = {cmd: "updatemonitor", nonce: dlg.dataset.nonce, type: dlg.id.slice(4)};
+	if (!body.nonce) return; //Not the right kind of form for us
 	if (dlg.id === "editthingcat") {
 		//HACK: Different message for editing the subelements
 		body.cmd = "managethings";
@@ -664,6 +683,7 @@ on("click", ".editbtn", e => {
 	const nonce = e.match.closest("tr").dataset.id;
 	const mon = editables[nonce];
 	const dlg = DOM("#edit" + mon.type); if (!dlg) {console.error("Bad type", mon.type); return;}
+	editing_monitor = nonce;
 	dlg.querySelector("form").reset();
 	dlg.dataset.nonce = nonce;
 	dlg.returnValue = "close";
@@ -677,6 +697,8 @@ on("click", ".editbtn", e => {
 		dlg.showModal();
 	}
 });
+
+on("click", ".onlvlup", e => open_advanced_view({id: "-", message: editables[editing_monitor]?.onlvlup}));
 
 on("click", ".deletebtn", simpleconfirm("Delete this monitor?", e =>
 	ws_sync.send({cmd: "deletemonitor", nonce: e.match.dataset.nonce})));
