@@ -21,7 +21,7 @@ cmd_configure({
 				"{title}": "Product/campaign title",
 			},
 			_desc: "Happens when the sale count changes (up or down)",
-			_shortdesc: "Happens when the sale count changes (up or down)",
+			_shortdesc: "the sale count changes (up or down)",
 		};
 	},
 	save_command: (cmdname, original, response, language) => {
