@@ -481,7 +481,7 @@ array validate_command(object channel, string|zero mode, string cmdname, echoabl
 			//Validate the message. Note that there will be some things not caught by this
 			//(eg trying to set access or visibility deep within the response), but they
 			//will be merely useless, not problematic.
-			return ({channel, command, _validate_toplevel(response, state), state});
+			return ({channel, command, (options->suppress_flags ? _validate_recursive : _validate_toplevel)(response, state), state});
 		}
 		default: return 0; //Internal error, shouldn't happen
 	}
