@@ -180,7 +180,7 @@ constant vars_provided = ([
 
 //Some of these attributes make sense only with certain types (eg needlesize is only for goal bars).
 constant saveable_attributes = "previewbg applypreviewbg barcolor fillcolor invertfill altcolor needlesize thresholds progressive "
-	"infinitier lvlupcmd format format_style width height label vargroup "
+	"infinitier format format_style width height label vargroup "
 	"active bit sub_t1 sub_t2 sub_t3 exclude_gifts tip se_tip follow kofi_dono kofi_member kofi_renew kofi_shop kofi_commission "
 	"fw_dono fw_member fw_shop fw_gift textcompleted textinactive inactivetime startonscene startonscene_time record_leaderboard "
 	"twitchsched twitchsched_offset fadeouttime wall_top wall_left wall_right wall_floor autoreset clawsize "
@@ -838,7 +838,7 @@ void advance_goalbar(object channel, mapping|string info, mapping person, int ad
 	if (!extra) extra = ([]);
 	sscanf(info->text, "$%s$:%s", string varname, string txt);
 	if (!txt) return;
-	echoable_message lvlup = info->onlvlup || channel->commands[info->lvlupcmd];
+	echoable_message lvlup = info->onlvlup;
 	int prevtier = lvlup && calculate_current_goalbar_tier(channel, info)[2];
 	//HACK: If it's bit boss mode, we may need to change the from_name, and we may need to
 	//negate the advancement. Massive breach of encapsulation.

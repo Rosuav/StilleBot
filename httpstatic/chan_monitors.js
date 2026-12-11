@@ -93,8 +93,6 @@ function set_values(info, elem) {
 		if (!el) continue;
 		if (el.type === "checkbox") el.checked = info[attr];
 		else el.value = info[attr];
-		if (attr === "lvlupcmd") //Special case: the value might not work if stuff isn't loaded yet.
-			el.dataset.wantvalue = info[attr];
 	}
 	//Anything that wasn't updated, set it to its default value
 	elem.querySelectorAll("[defaultvalue][name]").forEach(el => !(el.name in info) && (el.value = el.getAttribute("defaultvalue")));
@@ -497,10 +495,6 @@ set_content("#editgoalbar form div", TABLE({border: 1, "data-copystyles": 1}, [
 	])]),
 	TR([TH("On level up"), TD([
 		BUTTON({type: "button", class: "onlvlup"}, "Edit actions"),
-	])]),
-	TR({class: "not-boss"}, [TH("On level up"), TD([ //deprecated
-		SELECT({name: "lvlupcmd", id: "cmdpicker", "data-nocopy": 1}, [OPTION("Loading...")]),
-		BR(), "Add and edit commands ", A({href: "commands"}, "on the Commands page"),
 	])]),
 	TR([TH("Custom CSS"), TD(TEXTAREA({name: "css"}))]),
 	TR([TH("Share styles"), TD([BUTTON({type: "button", class: "copystyles"}, "Copy to clipboard"), BUTTON({type: "button", class: "pastestyles"}, "Paste from clipboard")])]),
@@ -924,31 +918,8 @@ function shorten(txt, len) {
 }
 ws_sync.connect(ws_group, {
 	ws_type: "chan_commands", ws_sendid: "cmdedit",
-	select: DOM("#cmdpicker"),
-	make_option: cmd => OPTION({"data-id": cmd.id, value: cmd.id.split("#")[0]}, "!" + cmd.id.split("#")[0] + " -- " + shorten(textify(cmd.message), 75)),
-	is_recommended: cmd => cmd.access === "none" && cmd.visibility === "hidden",
 	render: function(data) {
-		if (data.id) {
-			//FIXME: Partial updates to the SELECT() are broken. Replace it with an activation list for
-			//better functionality anyway, and get rid of the drop-down altogether.
-			publish_command(data.id, data.data); //NOTE: The given message ought to include the ID as well, ie data.data.id === data.id
-			update_activation_lists();
-			return;
-		}
-		if (!this.groups) set_content(this.select, this.groups = [
-			OPTGROUP({label: "None"}, OPTION({value: ""}, "No response - levels will pass silently")),
-			OPTGROUP({label: "Recommended"}),
-			OPTGROUP({label: "Other"}),
-		]);
-		const blocks = [[], []];
-		for (let cmd of data.items) {
-			publish_command(cmd.id, cmd);
-			blocks[this.is_recommended(cmd) ? 0 : 1].push(this.make_option(cmd));
-		}
-		set_content(this.groups[1], blocks[0]);
-		set_content(this.groups[2], blocks[1]);
-		const want = this.select.dataset.wantvalue;
-		if (want) this.select.value = want;
+		if (data.id) publish_command(data.id, data.data); //NOTE: The given message ought to include the ID as well, ie data.data.id === data.id
 		update_activation_lists();
 	},
 });

@@ -639,10 +639,6 @@ __async__ void test() {
 			"{var}": "some value",
 		]), (["simulate": lambda(string m) {werror("--> %s\n", m);}]))); // */
 
-	foreach (await(G->G->DB->load_all_configs("monitors")); int chan; mapping m)
-		foreach (m; string id; mapping info)
-			if (info->lvlupcmd && info->lvlupcmd != "")
-				werror("Has lvlupcmd: %O %O %O\n", await(get_user_info(chan, "id"))->?display_name, id, info->lvlupcmd);
 }
 
 protected void create(string name) {

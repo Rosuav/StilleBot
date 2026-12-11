@@ -333,7 +333,6 @@ __async__ void update_boss(object channel, mapping game) {
 			G->G->websocket_types->chan_monitors->delete_monitor(channel, nonce);
 			await(G->G->DB->mutate_config(channel->userid, "minigames") {__ARGS__[0]->boss = game;});
 		}
-		if (channel->commands->slayboss) G->G->cmdmgr->update_command(channel, "", "slayboss", "");
 		return;
 	}
 	mapping cfg = sections->boss | game;
