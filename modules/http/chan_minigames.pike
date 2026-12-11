@@ -352,7 +352,28 @@ __async__ void update_boss(object channel, mapping game) {
 			"type": "goalbar", "varname": "bossdmg",
 			"label": "Bit Boss",
 			"format": "hitpoints",
-			"lvlupcmd": "slayboss",
+			"onlvlup": ({
+				"Congratulations to {from_name} for defeating Boss $bossname$!!",
+				([
+					"builtin": "chan_minigames",
+					"builtin_param": ({"boss", "slay"}),
+					"message": (["dest": "/set", "target": "bossmaxhp", "message": "{newhp}"]),
+				]),
+				(["dest": "/set", "target": "bossdmg", "message": "0"]),
+				([
+					"builtin": "uservars",
+					"builtin_param": ({"", "{from_name}"}),
+					"message": ({
+						//TODO: Should we be recording the new boss's uid?
+						(["dest": "/set", "target": "bossavatar", "message": "{avatar}"]),
+						(["conditional": "string",
+							"expr1": "{uid}", "expr2": "0",
+							"message": (["dest": "/set", "target": "bossname", "message": "{from_name}"]),
+							"otherwise": (["dest": "/set", "target": "bossname", "message": "{name}"]),
+						])
+					})
+				])
+			}),
 			"bit": 1, "tip": 1,
 			"sub_t1": 500, "sub_t2": 1000, "sub_t3": 2500,
 			"kofi_dono": 1, "kofi_member": 1, "kofi_shop": 1,
@@ -370,19 +391,6 @@ __async__ void update_boss(object channel, mapping game) {
 		mapping mon = __ARGS__[0][game->monitorid]; if (!mon) return;
 		mon->boss_selfheal = game->selfheal; mon->boss_giftrecipient = game->giftrecipient;
 	});
-	if (!channel->commands->slayboss) G->G->cmdmgr->update_command(channel, "", "slayboss", #"
-		#access \"none\"
-		#visibility \"hidden\"
-		\"Congratulations to {from_name} for defeating Boss $bossname$!!\"
-		chan_minigames(\"boss\", \"slay\") $bossmaxhp$ = \"{newhp}\"
-		$bossdmg$ = \"0\"
-		uservars(\"\", \"{from_name}\") {
-			$bossavatar$ = \"{avatar}\"
-			$bossname$ = \"{name}\"
-			if (\"{uid}\" == \"0\") $bossname$ = \"{from_name}\"
-			else $bossname$ = \"{name}\"
-		}
-		", (["language": "mustard"]));
 	//Or should this be flipped on its head - the reset command does all the work, and other
 	//ways to reset just trigger the command?
 	if (!channel->commands->resetboss) G->G->cmdmgr->update_command(channel, "", "resetboss", #"
