@@ -858,14 +858,18 @@ __async__ void replication_watchdog() {
 	}
 	if (live[0]->confirmed_flush_lsn == repl[0]->received_lsn &&
 			repl[0]->received_lsn == repl[0]->latest_end_lsn) {
+		#ifdef REPORT_MINOR_DESYNCS
 		if (last_desync_lsn) werror("REPL WDOG: Back in sync %O\n", live[0]->confirmed_flush_lsn);
+		#endif
 		last_desync_lsn = 0;
 		return; //All good, in sync.
 	}
+	#ifdef REPORT_MINOR_DESYNCS
 	werror("REPL WDOG: live %O repl %O %O\n",
 		live[0]->confirmed_flush_lsn,
 		repl[0]->received_lsn, repl[0]->latest_end_lsn,
 	);
+	#endif
 	//I'm not sure what causes the LSN to be null, but I suspect it means replication isn't happening.
 	if (!repl[0]->latest_end_lsn) query_rw("notify \"scream.emergency\", 'REPL WDOG: LSN is null!!'");
 	//If the local LSN hasn't advanced in an entire minute, scream.
