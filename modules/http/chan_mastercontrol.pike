@@ -3,6 +3,10 @@ constant markdown = #"# Master Control Panel for $$channel$$
 
 From here, you can make all kinds of really important changes. Maybe.
 
+Is the bot misbehaving? Or not behaving at all? Nip over to [Help](help) for some
+tips, or to send a help request. Don't worry, there's no stupid LLM chatbot to
+get in the way. You talk directly to the author.
+
 > ### Danger Zone
 >
 > Caution: These settings may break things!
@@ -40,11 +44,7 @@ From here, you can make all kinds of really important changes. Maybe.
 ";
 
 /* Other things to potentially add here:
-
-* Support ticket. Options include feature request, bug report, and outage notification. If I, as admin,
-  flag the user as trusted, "outage notification" will cause a scream at Sikorsky (as per my own alerts).
 * Timezone setting, migrated from /features
-
 */
 
 __async__ mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) {
