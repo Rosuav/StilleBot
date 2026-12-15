@@ -309,8 +309,6 @@
   have an alias "params" for this; builtin params are very different. Synchronize specials on
   using the name "provisions", and eventually remove the "params" alias. Consider renaming
   vars_provided to provisions, thus synchronizing completely.
-* Similarly, builtins have message_params as a deprecated alias for perform_builtin. This too
-  should eventually be removed.
 * Check command_gui.js and see if uses of propedit.type need to check propedit_type_override
   first. Also, see if we no longer need to carry this as a parameter.
 * Integration with ArtistStore
