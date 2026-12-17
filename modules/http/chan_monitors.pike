@@ -840,7 +840,7 @@ void advance_goalbar(object channel, mapping|string info, mapping person, int ad
 	if (!txt) return;
 	echoable_message lvlup = info->onlvlup;
 	int prevtier = lvlup && calculate_current_goalbar_tier(channel, info)[2];
-	//HACK: If it's bit boss mode, we may need to change the from_name, and we may need to
+	//SPECIAL CASE: If it's bit boss mode, we may need to change the from_name, and we may need to
 	//negate the advancement. Massive breach of encapsulation.
 	string from_name = person->from_name || person->user || "Anonymous";
 	if (string recip = info->boss_giftrecipient && extra->sub_gift->?recipient_user_name) from_name = recip;
