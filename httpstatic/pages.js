@@ -1,10 +1,10 @@
 import {lindt, replace_content, DOM} from "https://rosuav.github.io/choc/factory.js";
 const {A, B, BR, BUTTON, CODE, DETAILS, DIV, FORM, H3, IMG, INPUT, LI, P, SPAN, SUMMARY, UL} = lindt; //autoimport
 import {simpleconfirm} from "$$static||utils.js$$";
-import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.min.js"; //Editor with syntax highlighting
-window.ace.config.set("basePath", "https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/");
+import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.44.0/ace.min.js"; //Editor with syntax highlighting
+window.ace.config.set("basePath", "https://cdnjs.cloudflare.com/ajax/libs/ace/1.44.0/");
 //For some reason, we need to first import, THEN require.
-import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ext-modelist.js";
+import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.44.0/ext-modelist.js";
 const getModeForPath = window.require("ace/ext/modelist").getModeForPath;
 
 const ace_editor = window.ace.edit("fileeditor", {

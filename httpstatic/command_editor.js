@@ -1,8 +1,9 @@
 //Command advanced editor framework, and Script and Raw mode editors
 import {choc, set_content, DOM, on} from "https://rosuav.github.io/choc/factory.js";
 const {A, ABBR, B, BR, BUTTON, CANVAS, CODE, DIALOG, DIV, EM, FORM, H3, HEADER, INPUT, LABEL, LI, P, SECTION, SPAN, TD, TEXTAREA, TR, U, UL} = choc; //autoimport
-import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.min.js"; //Editor for MustardScript
-window.ace.config.set("basePath", "https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/");
+import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.44.0/ace.min.js"; //Editor for MustardScript
+import "https://cdnjs.cloudflare.com/ajax/libs/ace/1.44.0/ext-language_tools.js"; //For syntax highlighting.
+window.ace.config.set("basePath", "https://cdnjs.cloudflare.com/ajax/libs/ace/1.44.0/");
 const tablist = ["Classic", "Graphical", "Mustard", "Raw"];
 let defaulttab = "graphical"; //Can be overridden with prefs
 document.body.appendChild(DIALOG({id: "advanced_view"}, SECTION([
@@ -177,6 +178,8 @@ function select_tab(tab, response) {
 				selectionStyle: "text",
 				value: response,
 			});
+			mustard_editor.setOptions({enableBasicAutocompletion: true, enableSnippets: true});
+			mustard_editor.completer.parentNode = DOM("#advanced_view");
 			break;
 		}
 		case "raw": set_content("#command_details", [
@@ -410,4 +413,45 @@ define("ace/mode/mustardscript", function(require, exports, module) {
 	};
 	oop.inherits(Mode, TextMode);
 	exports.Mode = Mode;
+
+	//Also configure autocomplete for Ctrl-Space
+	function getCompletions(editor, session, pos, prefix, callback) {
+		//The given prefix isn't necessarily enough context to figure out what to do.
+		//For now we assume that all our context can be found in the line the cursor's on,
+		//thus we do not go to the effort of full syntactic parsing.
+		const line = session.getLine(pos.row).slice(0, pos.column);
+		let keyword = line, mode = "start";
+		//First, let's try to figure out what context we're in.
+		let ctx = null;
+		for (let tok of session.getTokens(pos.row))
+			if (typeof tok.start === "number" && tok.start < pos.column)
+				ctx = tok;
+				//Tokens can overlap; take the smallest token that includes the cursor position.
+		if (ctx) {
+			keyword = ctx.value.slice(0, pos.column - ctx.start);
+			console.log("Get completions", keyword, ctx);
+			//Choose a completion mode based on the syntax highlighting type of this token.
+			switch (ctx.type) {
+				case "variable":
+				case "invalid.illegal": //Invalid tokens are incomplete variable references
+					mode = "variable"; break;
+				case "string.double":
+					//Inside a string, tab-complete variables, but ignore any previous word.
+					//eg if you type "asdf" and then hit Ctrl-Space before the close quote,
+					//it should suggest things like "asdf{result}" based on context.
+					mode = "variable"; keyword = ""; break;
+				case "support.type": //TODO: If prefixed with "#" eg "#access", complete attributes instead
+				case "constant.language":
+					mode = "builtin"; break;
+				//If unknown, leave it at "start" for default handling.
+			}
+		}
+		let completions = [];
+		switch (mode) {
+			case "builtin": completions = Object.keys(window.cmdedit_collections.builtins); break;
+			//TODO: Code up the rest of the <...> owl.
+		}
+		callback(null, completions.map(c => ({value: c, score: 1000, meta: mode})));
+	}
+	require("ace/ext/language_tools").addCompleter({getCompletions});
 });
