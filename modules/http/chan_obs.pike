@@ -2,13 +2,15 @@ inherit http_websocket;
 inherit builtin_command;
 inherit annotated;
 
-/* TODO maybe: Event signals from OBS
+/* TODO maybe: More event signals from OBS (other than scene changes)
 
-Will require some sort of special trigger or equivalent.
-
-Page uses addEventListener to get the event, then passes it along to the bot
+Broadcaster specifies additional events by name. Front end uses addEventListener
+as per the current obsSceneChanged event.
 
 See https://github.com/obsproject/obs-browser?tab=readme-ov-file#available-events
+
+Would be nice to have a way to show recent events to the broadcaster, with their
+full provisions. OBS doesn't seem to document the event details.
 */
 
 constant markdown = #"# OBS Studio Integration
