@@ -19,6 +19,9 @@ when not visible' is *not* selected. Note that the page itself has no visual con
 placed on any scene.
 
 Need to reset the key? [Reset key](:#resetkey) will disable any previous link and make a new one.
+
+Once the page is active, you can respond to [scene change](:.advview data-id=obsSceneChanged) and
+potentially other events.
 ";
 
 constant builtin_name = "OBS Studio";
@@ -126,6 +129,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 	if (grp != "" && grp != cfg->nonce) return 0;
 	if (grp == "") return ([
 		"nonce": cfg->nonce,
+		"events": cfg->events,
 	]);
 	return (["version": OBS_CLIENT_CODE_VERSION]);
 }
@@ -139,6 +143,36 @@ __async__ void wscmd_resetkey(object channel, mapping(string:mixed) conn, mappin
 	});
 	send_updates_all(channel, "");
 	//TODO: Kick anything from prevnonce so they aren't left hanging uselessly
+}
+
+__async__ void wscmd_set_action(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	if (conn->group != "#" + channel->userid) return;
+	if (!stringp(msg->event)) return;
+	array valid = G->G->cmdmgr->validate_command(channel, "", msg->event, msg->response, ([
+		"language": msg->language == "mustard" ? "mustard" : ""
+	]));
+	if (!valid) return;
+	await(G->G->DB->mutate_config(channel->userid, "obsstudio") {mapping cfg = __ARGS__[0];
+		if (!cfg->events) cfg->events = ([]);
+		if (valid[2] == "") m_delete(cfg->events, msg->event);
+		else cfg->events[msg->event] = valid[2];
+	});
+	//Push out just the event that changed; but notably, send it even if the event
+	//just got deleted (with a blank response in that case).
+	send_updates_all(channel, "", (["events": ([msg->event: valid[2]])]));
+}
+
+__async__ void wscmd_event(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
+	mapping cfg = await(G->G->DB->load_config(channel->userid, "obsstudio"));
+	if (conn->group != cfg->nonce + "#" + channel->userid) return;
+	echoable_message resp = cfg->events[?msg->type];
+	if (!resp) return;
+	mapping prov = (["{event}": msg->event]);
+	foreach (msg->detail; string key; mixed val) {
+		if (stringp(val) || intp(val) || floatp(val)) prov["{" + key + "}"] = (string)val;
+		//What about other types? Are they worth keeping?
+	}
+	G->G->irc->id[channel->userid]->send(0, resp, prov);
 }
 
 __async__ void wscmd_logme(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {

@@ -18,6 +18,11 @@ export function sockmsg_set_scene(msg) {
 	obsstudio.setCurrentScene(msg.scenename);
 	sockmsg_get_scene(msg);
 }
+
+//TODO maybe: Allow the broadcaster to request additional events (eg start/stop recording)
+//which we can then push through the same way.
+function obsevent(e) {ws_sync.send({cmd: "event", type: e.type, detail: e.detail});}
+window.addEventListener("obsSceneChanged", obsevent);
 //TODO maybe: saveReplayBuffer?
 
 //ws_sync.send({cmd: "logme", keys: Object.keys(obsstudio).sort()});
