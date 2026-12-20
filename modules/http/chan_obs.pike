@@ -50,6 +50,7 @@ constant vars_provided = ({
 		]),
 	]),
 });
+constant OBS_CLIENT_CODE_VERSION = 1; //If this changes, the front end will reload itself.
 
 @retain: mapping obsstudio_inflight_messages = ([]);
 __async__ mapping send_obs_signal(object channel, mapping msg) {
@@ -96,7 +97,7 @@ __async__ mapping(string:mixed) http_request(Protocols.HTTP.Server.Request req) 
 	if (string nonce = req->variables->key) {
 		if (nonce != cfg->nonce) return 0;
 		return render_template("monitor.html", ([
-			"vars": (["ws_type": ws_type, "ws_group": nonce + "#" + req->misc->channel->userid, "ws_code": "obs"]),
+			"vars": (["ws_type": ws_type, "ws_group": nonce + "#" + req->misc->channel->userid, "ws_code": "obs", "code_version": OBS_CLIENT_CODE_VERSION]),
 			"styles": "",
 			"title": "Mustard Mine-OBS integration",
 		]));
@@ -126,7 +127,7 @@ __async__ mapping get_chan_state(object channel, string grp, string|void id) {
 	if (grp == "") return ([
 		"nonce": cfg->nonce,
 	]);
-	return ([]); //Not sure what, if anything, we need for the client page.
+	return (["version": OBS_CLIENT_CODE_VERSION]);
 }
 
 __async__ void wscmd_resetkey(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
@@ -154,4 +155,9 @@ __async__ void wscmd_response(object channel, mapping(string:mixed) conn, mappin
 	prom->success(msg);
 }
 
-protected void create(string name) {::create(name);}
+protected void create(string name) {
+	::create(name);
+	//Whenever the version number changes, push it out to all clients so they reload.
+	if (G->G->OBS_CLIENT_CODE_VERSION != OBS_CLIENT_CODE_VERSION)
+		broadcast((["version": G->G->OBS_CLIENT_CODE_VERSION = OBS_CLIENT_CODE_VERSION]));
+}

@@ -1,7 +1,9 @@
 import {choc, set_content, DOM, on} from "https://rosuav.github.io/choc/factory.js";
 const {} = choc; //autoimport
 
-export function render(data) {}
+export function render(data) {
+	if (data.version && data.version !== code_version) location.reload();
+}
 
 export function sockmsg_get_status(msg) {
 	obsstudio.getStatus(status => ws_sync.send({cmd: "response", key: msg.key, ...status}));
