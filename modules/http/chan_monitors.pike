@@ -1048,7 +1048,7 @@ mapping|Concurrent.Future perform_builtin(object channel, mapping person, array 
 	switch (info->type) {
 		case "goalbar": {
 			int advance = sizeof(param) > 1 && (int)param[1];
-			if (advance) autoadvance(channel, person, "", advance); //FIXME: Is this really advancing ALL goal bars?? That has to be a bug right?
+			if (advance) advance_goalbar(channel, info, person, advance);
 			[int pos, int goal, int tier] = calculate_current_goalbar_tier(channel, info);
 			int percent = (int)(pos * 100.0 / goal + 0.5), distance = goal - pos;
 			function fmt = this["format_" + info->format] || format_plain;
