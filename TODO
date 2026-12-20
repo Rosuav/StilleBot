@@ -320,4 +320,3 @@
   - Am in contact with their support in the hopes of getting a webhook or websocket
   - Reserved my name on their platform
 * Twitch API now has support for creating/managing custom powerups. Should we make that a thing?
-* All numerics should allow custom and preserve it

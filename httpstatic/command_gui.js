@@ -149,12 +149,27 @@ const default_handlers = {
 	//retrieve_value: (val, el) => val.value,
 };
 const required = {...default_handlers, validate: val => typeof val === "string"}; //Filter that demands that an attribute be present
-const numeric = {...default_handlers,
+const numeric = {...default_handlers, //Anything that absolutely must be a number
 	validate: val => typeof val === "number",
 	make_control: (id, val, el) => INPUT({...id, value: val || "", size: 5, type: "number"}),
 	retrieve_value: el => +el.value,
 };
-const numeric_stringify = {...numeric, retrieve_value: el => (+el.value)+""}; //Numeric, but return it as a string (for builtin_param)
+const number = {...default_handlers, //Something that's conceptually a number but has variables substituted on the back end
+	validate: val => typeof val === "number" || typeof val === "string",
+	make_control: (id, val, el) => {
+		//If it looks like a number, provide a numeric control, but allow overriding to string.
+		if (!val || typeof val === "number" || val === "" + +val) return [
+			INPUT({...id, value: val || "", size: 5, type: "number"}),
+			BUTTON({
+				type: "button", class: "numeric_text",
+				title: "Switch to advanced mode",
+				onclick: e => {DOM("#" + id.id).type = "text"; e.currentTarget.remove();}
+			}, "\u{1F589}"),
+		];
+		return INPUT({...id, value: val, size: 5, type: "text"});
+	},
+	//Returns the value unparsed; the value will always be a string.
+};
 const bool_attr = {...default_handlers,
 	make_control: (id, val, el) => INPUT({...id, type: "checkbox", checked: val === "on"}),
 	retrieve_value: el => el.checked ? "on" : "",
@@ -564,7 +579,7 @@ function reformat_param(param, idx) {
 		return {attr: "builtin_param" + (idx||""), label, values: split, selections};
 	}
 	//Input parameters simply ask for a value. "#Label" and "?Label" choose different input types, but otherwise no validation.
-	if (param[0] === "#") return {attr: "builtin_param" + (idx||""), label: param.slice(1), values: numeric_stringify};
+	if (param[0] === "#") return {attr: "builtin_param" + (idx||""), label: param.slice(1), values: number};
 	if (param[0] === "?") return {attr: "builtin_param" + (idx||""), label: param.slice(1), values: bool_attr};
 	return {attr: "builtin_param" + (idx||""), label: param};
 }
