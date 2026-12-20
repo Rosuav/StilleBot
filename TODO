@@ -320,3 +320,10 @@
   - Am in contact with their support in the hopes of getting a webhook or websocket
   - Reserved my name on their platform
 * Twitch API now has support for creating/managing custom powerups. Should we make that a thing?
+* Free trial subscriptions.
+  - https://help.twitch.tv/s/article/how-to-subscribe#free-trial
+  - A seven day free trial does NOT provide revenue, but will count towards sub points etc.
+  - Is there an alert or eventsub notification when the sub becomes paid?
+  - Should goal bars advance when a free trial begins? If based on sub points, probably yes,
+    but if based on revenue, then no. However, the goal bar SHOULD then advance if the trial
+    transforms into a paid sub, even though there may well not be any notification then.
