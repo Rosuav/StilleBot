@@ -1128,7 +1128,6 @@ class channel(mapping identity) {
 		switch (notif->notice_type) {
 			case "unraid": break; //Raid has been cancelled - might be worth notifying raidfinder if it caused the raid in the first place
 			case "sub":
-				Stdio.append_file("subs.log", sprintf("\n%sDEBUG SUB: chan %s raw %O\n", ctime(time()), name, notif));
 				trigger_special("!sub", person, ([
 					"{tier}": notif->sub->sub_tier[0..0],
 					"{multimonth}": (string)(notif->sub->duration_months || 1),
@@ -1136,7 +1135,6 @@ class channel(mapping identity) {
 				event_notify("subscription", this, "sub", person, notif->sub->sub_tier[0..0], 1, notif, "");
 				break;
 			case "resub":
-				Stdio.append_file("subs.log", sprintf("\n%sDEBUG RESUB: chan %s raw %O\n", ctime(time()), name, notif));
 				trigger_special("!resub", person, ([
 					"{tier}": notif->resub->sub_tier[0..0],
 					"{months}": (string)(notif->resub->cumulative_months || "0"),
@@ -1147,7 +1145,6 @@ class channel(mapping identity) {
 				event_notify("subscription", this, "resub", person, notif->resub->sub_tier[0..0], 1, notif, notif->message->text);
 				break;
 			case "sub_gift":
-				Stdio.append_file("subs.log", sprintf("\n%sDEBUG SUBGIFT: chan %s raw %O\n", ctime(time()), name, notif));
 				//Note: Sub bombs get announced first, followed by their individual gifts.
 				//It may be that the community_gift_id is guaranteed unique, but in case
 				//it can't, we count down the messages as we see them.
@@ -1165,7 +1162,6 @@ class channel(mapping identity) {
 				event_notify("subscription", this, "subgift", person, notif->sub_gift->sub_tier[0..0], 1, notif, "");
 				break;
 			case "community_sub_gift":
-				Stdio.append_file("subs.log", sprintf("\n%sDEBUG SUBBOMB: chan %s raw %O\n", ctime(time()), name, notif));
 				subbomb_ids[notif->community_sub_gift->id] += (int)notif->community_sub_gift->total;
 				trigger_special("!subbomb", person, ([
 					"{tier}": notif->community_sub_gift->sub_tier[0..0],
