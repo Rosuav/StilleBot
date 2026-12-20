@@ -144,7 +144,7 @@ __async__ void wscmd_resetkey(object channel, mapping(string:mixed) conn, mappin
 		__ARGS__[0]->nonce = String.string2hex(random_string(8));
 	});
 	send_updates_all(channel, "");
-	//TODO: Kick anything from prevnonce so they aren't left hanging uselessly
+	kick_socket_group(prevnonce + "#" + channel->userid);
 }
 
 __async__ void wscmd_set_action(object channel, mapping(string:mixed) conn, mapping(string:mixed) msg) {
