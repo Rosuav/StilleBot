@@ -511,7 +511,7 @@ void record_raid(object _, mapping info) {
 
 @EventNotify("channel.bits.use=1", ({"bits:read"})):
 void bitsused(object channel, mapping data) {
-	Stdio.append_file("bits.log", sprintf("%sBITS USED %O\n%O\n\n", ctime(time()), channel, data));
+	//Stdio.append_file("bits.log", sprintf("%sBITS USED %O\n%O\n\n", ctime(time()), channel, data));
 	string msg = data->message->?text || "";
 	mapping person = ([
 		"uid": (int)data->user_id, "user": data->user_login, "displayname": data->user_name,
