@@ -284,6 +284,8 @@ class hook {
 				}
 			}
 		}
+		//call_out(establish_all_notifications, 1); //Force reestablishment of notifications for testing
+		//call_out(establish_notifications, 1, 54212603); //Or reestablish for just one
 	}
 
 	//Run all registered hook functions for the given event, in an arbitrary order
@@ -331,6 +333,10 @@ class hook {
 				}
 			}
 		}
+	}
+
+	void establish_all_notifications() {
+		establish_notifications(indices(G->G->irc->id)[*]);
 	}
 }
 
