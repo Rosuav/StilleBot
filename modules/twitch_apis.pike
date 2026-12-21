@@ -5,7 +5,6 @@
 
 /* Other slash commands, not easy (or maybe even possible) to implement:
 /poll, /deletepoll, /endpoll, /vote, /goal, /prediction (won't open the window, so syntax will differ)
-/pin (would love this but with a message ID instead)
 /monitor, /unmonitor, /restrict, /unrestrict
 */
 mapping need_scope = ([]); //Filled in by create()
