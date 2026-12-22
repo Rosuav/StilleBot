@@ -147,6 +147,10 @@ const default_handlers = {
 	make_control: (id, val, el) => INPUT({...id, value: val || "", size: 50}),
 	//Fetch the serializable value from the DOM element. Inverse of make_control, to an extent.
 	//retrieve_value: (val, el) => val.value,
+	//Override the way that subsequent-parameter governing is done
+	//get_governor: val => val,
+	//Provide a list of tab completion options
+	//tab_complete: () => [],
 };
 const required = {...default_handlers, validate: val => typeof val === "string"}; //Filter that demands that an attribute be present
 const numeric = {...default_handlers, //Anything that absolutely must be a number
@@ -304,6 +308,15 @@ const cooldown_name = {...default_handlers,
 	retrieve_value: (val, el) => (val.nextElementSibling.querySelector("[type=checkbox]").checked ? "*" : "") + val.value,
 };
 
+function monitor_label(m) {
+	switch (m.type) {
+		case "goalbar": return "Goal bar - " + (m.label || /:(.*)$/.exec(m.text)[1]);
+		case "countdown": return "Countdown - " + (m.label || /:(.*)$/.exec(m.text)[1]);
+		case "pile": return "Pile of Pics - " + (m.label || m.varname); //No good inherent distinguishing features here
+		default: return m.label || m.text //Simple text can be displayed as-is
+	}
+}
+
 //Special case: Builtins can require custom code.
 const builtin_validators = {
 	alertbox_id: {...default_handlers,
@@ -328,22 +341,17 @@ const builtin_validators = {
 			if (!window.cmdedit_collections.monitors[val]) val = Object.keys(window.cmdedit_collections.monitors)[0]; //Select the first if nothing else selected
 			return SELECT(id, [
 				//TODO: Sort these in some useful way (or at least consistent)
-				Object.entries(window.cmdedit_collections.monitors).map(([id, m]) => {
-					let label = m.label || m.text;
-					switch (m.type) {
-						case "goalbar": label = "Goal bar - " + (m.label || /:(.*)$/.exec(m.text)[1]); break;
-						case "countdown": label = "Countdown - " + (m.label || /:(.*)$/.exec(m.text)[1]); break;
-						case "pile": label = "Pile of Pics - " + (m.label || m.varname); break; //No good inherent distinguishing features here
-						default: break; //Simple text can be displayed as-is
-					}
-					return OPTION({".selected": id === val, value: id, "data-selector": m.type}, label);
-				}),
+				Object.entries(window.cmdedit_collections.monitors).map(([id, m]) =>
+					OPTION({".selected": id === val, value: id, "data-selector": m.type}, monitor_label(m))),
 			])
 		},
 		//NOTE: Will permit anything while loading, but that should only happen if we get a hash link
 		//directly to open a command, or if the internet connection is very slow. Either way, the
 		//drop-down should be correctly populated by the time someone actually clicks on something.
 		validate: val => window.cmdedit_collections.monitors[val],
+		get_governor: val => window.cmdedit_collections.monitors[val]?.type,
+		tab_complete: () => Object.entries(window.cmdedit_collections.monitors).map(([id, m]) =>
+			({value: id, score: 2000, meta: "Monitor", caption: monitor_label(m), skipFilter: true})),
 	},
 	reward_id: {...default_handlers,
 		make_control: (id, val, el) => SELECT(id, [
@@ -2034,8 +2042,12 @@ function open_element_properties(el, type_override) {
 }
 on("change", "select#value-builtin", e => open_element_properties(propedit, "builtin_" + e.match.value));
 //Encapsulation breach: Allow the classic editor to open up an element's properties
-//TODO: Refactor some of this into command_editor.js and then have both call on it?
+//TODO: Refactor some of this into command_editor.js and then have both call on it.
+//This would also allow builtin_validators to be used by tab completion (which is
+//also currently in command_editor.js, though it may need to get refactored out to
+//a dedicated command_mustard.js, in which case it would import it).
 window.open_element_properties = open_element_properties;
+window.builtin_validators = builtin_validators;
 
 on("click", "#toggle_favourite", e => {
 	if (types[propedit.type].fixed) return;

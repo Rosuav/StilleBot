@@ -370,11 +370,12 @@ define("ace/mode/mustardscript", function(require, exports, module) {
 	var oop = require("ace/lib/oop");
 	var TextMode = require("ace/mode/text").Mode;
 	var TextHighlightRules = require("ace/mode/text_highlight_rules").TextHighlightRules;
+	var TokenIterator = require("ace/token_iterator").TokenIterator;
 
 	function MustardScriptHighlightRules() {
 		this.$rules = {
 			start: [
-				{token: "keyword.operator", regex: /[-=,~+]+/},
+				{token: "keyword.operator", regex: /[-=~+(),]+/},
 				{token: "string.double", regex: /"/, next: "string"},
 				{token: "keyword.control", regex: /if|else|in|test|try|catch|cooldown/},
 				{
@@ -415,20 +416,67 @@ define("ace/mode/mustardscript", function(require, exports, module) {
 	exports.Mode = Mode;
 
 	//Also configure autocomplete for Ctrl-Space
+	//Call the callback with null and an array of these: https://github.com/ajaxorg/ace/blob/master/src/autocomplete.js#L20
 	function getCompletions(editor, session, pos, prefix, callback) {
 		//The given prefix isn't necessarily enough context to figure out what to do.
 		//For now we assume that all our context can be found in the line the cursor's on,
 		//thus we do not go to the effort of full syntactic parsing.
 		const line = session.getLine(pos.row).slice(0, pos.column);
-		let keyword = line, mode = "start";
+		let keyword = line, mode = "start", func = null;
 		//First, let's try to figure out what context we're in.
-		let ctx = null;
-		for (let tok of session.getTokens(pos.row))
-			if (typeof tok.start === "number" && tok.start < pos.column)
-				ctx = tok;
-				//Tokens can overlap; take the smallest token that includes the cursor position.
+		let ctx = null, ctxstart;
+		const iter = new TokenIterator(session, pos.row, 0);
+		for (let tok = iter.getCurrentToken(); tok; tok = iter.stepForward()) {
+			const start = iter.getCurrentTokenColumn();
+			if (start >= pos.column) break;
+			ctx = tok; ctxstart = start;
+			//If you have a recognized builtin, grab it and all subsequent tokens
+			//and use them for checking. (If you have multiple builtins on the same
+			//line, throw away previous ones and start over. Function calls cannot
+			//be nested.)
+			if (tok.type === "constant.language") func = {name: tok.value, params: []};
+			else if (func && tok.type === "keyword.operator") {
+				if (tok.value.includes(")")) func = null;
+				else if (tok.value.includes("(")) func.params = [""];
+				else if (tok.value.includes(",")) func.params.push("");
+			}
+			//Where a parameter looks to be a simple string, retain it, as it may
+			//govern future params.
+			else if (func && tok.type === "string.double" && tok.value[0] === '"' && tok.value[tok.value.length - 1] === '"')
+				func.params[func.params.length - 1] = tok.value.slice(1, -1);
+		}
+		if (func) {
+			console.log("Func!", func);
+			const blt = window.cmdedit_collections.builtins[func.name];
+			let params = blt.param, idx = 0;
+			for (let arg = 0; arg < func.params.length - 1; ++arg) {
+				let curarg = func.params[arg];
+				const param = params[idx++];
+				if (typeof param === "object") {
+					const validator = window.builtin_validators[param["\0"] || ""];
+					if (validator?.get_governor) curarg = validator.get_governor(curarg);
+					//TODO: What if the key is eg "extend=Extend"?
+					params = param[curarg] || [];
+					idx = 0;
+				}
+			}
+			//The last parameter is the one we're currently in. Tab complete it.
+			const param = params[idx];
+			console.log("LAST PARAM", param);
+			if (typeof param === "object") {
+				const validator = window.builtin_validators[param["\0"] || ""];
+				if (validator?.tab_complete) return callback(null, validator.tab_complete());
+				let values = Object.keys(param).filter(k => k !== "" && k !== "\0");
+				//FIXME: If you don't yet have an open quote, provide one. Ditto close quote.
+				//Can we purge any other text from the current arg, replacing it with the selection?
+				return callback(null, values.map(v => ({value: v, score: 1000, meta: param[""] || "Parameter"})));
+			}
+			//If it's a string or number, there's not a lot to tab complete.
+			//Can we instead provide some docos?
+			return callback(null, []);
+		}
 		if (ctx) {
-			keyword = ctx.value.slice(0, pos.column - ctx.start);
+			keyword = ctx.value.slice(0, pos.column - ctxstart);
 			console.log("Get completions", keyword, ctx);
 			//Choose a completion mode based on the syntax highlighting type of this token.
 			switch (ctx.type) {
