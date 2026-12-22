@@ -316,6 +316,12 @@
   vars_provided to provisions, thus synchronizing completely.
 * Check command_gui.js and see if uses of propedit.type need to check propedit_type_override
   first. Also, see if we no longer need to carry this as a parameter.
+  - Related: Refactor open_element_properties() and its deps into command_editor, where they
+    can be called on from multiple places.
+  - Several concepts inside OEP are more tightly linked to the GUI though, including Favs,
+    the entire Types structure (main_types, post_types, and builtins), etc.
+  - OEP is only called from command_classic, and only for builtins and anchors.
+  - builtin_validators, otoh, is used by tab completion in MustardScript, as well as OEP.
 * Integration with ArtistStore
   - Am in contact with their support in the hopes of getting a webhook or websocket
   - Reserved my name on their platform
