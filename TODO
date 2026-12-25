@@ -305,6 +305,8 @@
     used above us and gather all their provisions.
   - Eventually would be great to have full context-sensitive autocomplete, giving
     useful hints when in a builtin's parameters.
+  - What can be done about opaque IDs (esp monitors) to better show their
+    meaning? Even with tab completion they're still unreadable.
 * When the bot hops under stable circumstances (if done in advance of an outage, rather
   than in response to an outage), package up a set of transients and transfer them
   destructively. Add more to the xfr package:
