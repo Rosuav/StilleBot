@@ -335,3 +335,6 @@
   - Should goal bars advance when a free trial begins? If based on sub points, probably yes,
     but if based on revenue, then no. However, the goal bar SHOULD then advance if the trial
     transforms into a paid sub, even though there may well not be any notification then.
+* Consider an import map rather than rewriting the JS files
+  - import { ... } from "utils";
+  - See which files get imported from and maybe only allow this for a specific few?
