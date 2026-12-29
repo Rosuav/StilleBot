@@ -63,7 +63,7 @@ __async__ mapping(string:mixed)|string http_request(Protocols.HTTP.Server.Reques
 	//Whenever a webhook comes in, update the Twitch schedule. Note that the hook itself has very little info, so we just requery.
 	if (string calid = req->request_type == "POST" && req->request_headers["x-goog-resource-id"]) {
 		//TODO: What is x-goog-channel-expiration and how do we extend it? It starts out just one week ahead.
-		werror("CALENDAR WEBHOOK %O\nHeaders %O\nBody: %O\n", req->misc->channel, req->request_headers, req->body_raw);
+		//werror("CALENDAR WEBHOOK %O\nHeaders %O\nBody: %O\n", req->misc->channel, req->request_headers, req->body_raw);
 		string resource = req->request_headers["x-goog-resource-id"];
 		mapping cfg = await(G->G->DB->load_config(req->misc->channel->userid, "calendar"));
 		if (resource != cfg->gcal_resource_id) {
