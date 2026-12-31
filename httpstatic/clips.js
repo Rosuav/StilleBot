@@ -11,9 +11,11 @@ const state = {games: { }};
 //a particular clip. Note that the ID may require slugification or similar to ensure it can be
 //used in a CSS class. NOTE: Always return strings; others will be coerced to string in some
 //contexts, but will be assumed to already be strings.
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const filterable = [
 	["clipper", "Clipper", clip => [clip.creator_id, clip.creator_name]],
 	["year", "Year", clip => [clip.created_at.slice(0, 4), clip.created_at.slice(0, 4)]],
+	["month", "Month", clip => [clip.created_at.slice(5, 7), MONTH_NAMES[clip.created_at.slice(5, 7) - 1]]],
 	["category", "Category", clip => [clip.game_id, state.games[clip.game_id]?.name || "Unknown"]],
 ];
 
