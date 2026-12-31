@@ -338,3 +338,4 @@
 * Consider an import map rather than rewriting the JS files
   - import { ... } from "utils";
   - See which files get imported from and maybe only allow this for a specific few?
+* /c/streamsetup: Failed updates get logged to the server console but the client sees no error
