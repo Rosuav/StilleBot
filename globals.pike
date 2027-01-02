@@ -1,9 +1,14 @@
 protected void create(string n)
 {
 	foreach (indices(this),string f) if (f!="create" && f[0]!='_') add_constant(f,this[f]);
-	foreach (Program.annotations(this_program); string anno;)
+
+	//Seems to have been a change in what annotations() returns.
+	array|mapping|multiset annot = Program.annotations(this_program);
+	if (mappingp(annot) || multisetp(annot)) annot = indices(annot);
+	foreach (annot, string anno)
 		if (stringp(anno) && sscanf(anno, "G->G->%s", string gl) && gl)
 			if (!G->G[gl]) G->G[gl] = ([]);
+
 	if (!all_constants()["create_hook"]) add_constant("create_hook", _HookID("")); //Don't recreate this one
 	catch {G->G->instance_config = Standards.JSON.decode_utf8(Stdio.read_file("instance-config.json"));};
 	//HACK: Support hot reload across the implementation of G->G->args. Can delete once bot restarted everywhere.
@@ -255,6 +260,13 @@ mapping G_G_(string ... path)
 //TODO: Make this callable, move the functionality for hooks into here, and maybe fold "inherit hook" into "inherit annotated"?
 class _HookID(string event) {constant is_hook_annotation = 1;}
 
+//The format of annotations() has changed. Paper over the difference.
+array iter_annotations(array|mapping|multiset|zero ann) {
+	if (!ann) return ({ });
+	if (arrayp(ann)) return ann;
+	return indices(ann);
+}
+
 @"G->G->eventhooks";
 class hook {
 	protected void create(string name) {
@@ -262,7 +274,7 @@ class hook {
 		foreach (G->G->eventhooks;; mapping hooks) m_delete(hooks, name);
 		//2) Go through all annotations in this and add hooks as appropriate
 		foreach (Array.transpose(({indices(this), annotations(this)})), [string key, mixed ann]) {
-			if (ann) foreach (indices(ann), mixed anno) {
+			foreach (iter_annotations(ann), mixed anno) {
 				if (objectp(anno) && anno->is_hook_annotation) {
 					if (anno->event == "") {//Create or replace a hook definition
 						if (!G->G->eventhooks[key]) {
@@ -301,7 +313,7 @@ class hook {
 	void establish_notifications(string|int channelid) {
 		if (!(int)channelid) return; //Don't try to establish notifications on the demo channel
 		foreach (Array.transpose(({indices(this), annotations(this)})), [string key, mixed ann]) {
-			if (ann) foreach (indices(ann), mixed anno) {
+			foreach (iter_annotations(ann), mixed anno) {
 				if (objectp(anno) && anno->is_hook_annotation) {
 					//HACK: The eventsubs that use the bot's UID in the condition also
 					//permit regardless of scopes if the bot is a moderator.
@@ -375,7 +387,7 @@ class annotated {
 		mapping prev = G->G->exports[name];
 		G->G->exports[name] = ([]);
 		foreach (Array.transpose(({indices(this), annotations(this)})), [string key, mixed ann]) {
-			if (ann) foreach (indices(ann), mixed anno) {
+			foreach (iter_annotations(ann), mixed anno) {
 				if (functionp(anno)) anno(this, name, key);
 			}
 		}
@@ -1514,7 +1526,7 @@ class http_websocket
 	//@hook_uploaded_file_edited: __async__ void file_uploaded(mapping file) { }
 
 	protected void create(string name) {
-		annotation_lookup = mkmapping(indices(this), annotations(this)); //This could go somewhere else, it's likely to be useful for more than just this class
+		annotation_lookup = (mapping(string:multiset))mkmapping(indices(this), annotations(this)); //This could go somewhere else, it's likely to be useful for more than just this class
 		::create(name);
 		sscanf(explode_path(name)[-1],"%s.pike",name);
 		if (!name) return;
